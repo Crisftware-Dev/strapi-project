@@ -18,7 +18,8 @@ export const styles = {
   radioGroup: "flex items-center gap-6",
   radioLabel: "flex items-center gap-2 cursor-pointer select-none group",
   radio: "w-3.5 h-3.5 text-indigo-600 border-gray-300 focus:ring-indigo-500",
-
+  searchRow:
+    "flex flex-col sm:flex-row gap-3 sm:gap-4 items-center justify-start",
   plusButton:
     "w-6 h-6 flex items-center justify-center bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded text-indigo-600 dark:text-indigo-400 transition-colors border border-indigo-100 dark:border-indigo-900/30",
   uploadButton:
