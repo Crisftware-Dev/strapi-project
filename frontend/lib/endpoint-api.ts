@@ -85,11 +85,14 @@ const TICKETS_FILTERS = [
   "fields[1]=ticket_status",
   "fields[2]=priority",
   "fields[3]=scaled_to",
-  "fields[4]=assigned_to",
-  "fields[5]=priority",
-  "populate[client][fields][0]=contrato",
-  "populate[client][fields][1]=nombres",
-  "populate[client][fields][2]=apellidos",
+  "fields[4]=ticket_detail",
+  "fields[5]=description",
+  "fields[6]=scheduled_date",
+  "fields[7]=scheduled_time",
+  "populate[assigned_to]=true",
+  "populate[cliente][fields][0]=contrato",
+  "populate[cliente][fields][1]=nombres",
+  "populate[cliente][fields][2]=apellidos",
 ].join("&");
 
 const SEARCH_PAGE_SIZE = 20;

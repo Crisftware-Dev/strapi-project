@@ -44,9 +44,19 @@ export interface TicketContextState {
 
 export const TicketContext = createContext<TicketContextState | undefined>(undefined);
 
+const DEFAULT_TICKET_FORM: EditableTicketData = {
+  priority: "MEDIUM",
+  ticket_status: "PENDIENTE",
+  ticket_detail: "",
+  description: "",
+  scaled_to: "",
+  scheduled_date: "",
+  scheduled_time: "",
+};
+
 export function TicketProvider({ children }: { children: ReactNode }) {
   const [selectedTicketId, setSelectedTicketId] = useState<Ticket | null>(null);
-  const [formData, setFormData] = useState<EditableTicketData>({});
+  const [formData, setFormData] = useState<EditableTicketData>(DEFAULT_TICKET_FORM);
   const [notification, setNotification] = useState<string | null>(null);
   const [isUpdatingTicket, setIsUpdatingTicket] = useState<boolean>(false);
   const [isCreatingTicket, setIsCreatingTicket] = useState<boolean>(false);
@@ -109,22 +119,22 @@ export function TicketProvider({ children }: { children: ReactNode }) {
   const resetFormData = useCallback((ticket?: Ticket) => {
     if (ticket) {
       setFormData({
-        description: ticket.description,
-        ticket_detail: ticket.ticket_detail,
-        priority: ticket.priority,
-        ticket_status: ticket.ticket_status,
-        subject: ticket.subject,
-        scheduled_date: ticket.scheduled_date,
-        scheduled_time: ticket.scheduled_time,
+        description: ticket.description || "",
+        ticket_detail: ticket.ticket_detail || "",
+        priority: ticket.priority || "MEDIUM",
+        ticket_status: ticket.ticket_status || "PENDIENTE",
+        subject: ticket.subject || "",
+        scheduled_date: ticket.scheduled_date || "",
+        scheduled_time: ticket.scheduled_time || "",
         ticket_closure: ticket.ticket_closure,
-        scaled_to: ticket.scaled_to,
+        scaled_to: ticket.scaled_to || "",
         type_support: ticket.type_support,
         support_reason: ticket.support_reason,
         assigned_to: ticket.assigned_to,
         client: ticket.client,
       });
     } else {
-      setFormData({});
+      setFormData(DEFAULT_TICKET_FORM);
     }
   }, []);
 
