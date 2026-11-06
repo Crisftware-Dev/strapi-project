@@ -20,13 +20,16 @@ export interface Ticket {
   ticket_detail: string;
   priority: string;
   ticket_status: string;
-  subject: string;
-  scheduled_date: Date;
-  scheduled_time: string;
-  ticket_closure: Date;
-  scaled_to: string;
-  type_support: TypeSupport;
-  support_reason: SupportReason;
-  assigned_to: User;
-  client: Client;
+  subject?: string;
+  scheduled_date?: Date | string;
+  scheduled_time?: string;
+  ticket_closure?: Date | string;
+  scaled_to?: string;
+  type_support?: TypeSupport;
+  support_reason?: SupportReason;
+  assigned_to?: User;
+  cliente?: Client;
+  client?: Client;
+  createdAt?: string;
+  updatedAt?: string;
 }
