@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { CloseI } from "../icons/Icons";
-import { styles } from "@/app/styles/styles";
 
 interface ModalProps {
   isOpen: boolean;
@@ -10,6 +9,10 @@ interface ModalProps {
   children: React.ReactNode;
   validator?: boolean;
   formId?: string;
+  saveText?: string;
+  cancelText?: string;
+  submitButtonClassName?: string;
+  maxWidth?: string;
 }
 
 export default function ModalGeneral({
@@ -20,6 +23,10 @@ export default function ModalGeneral({
   children,
   validator,
   formId,
+  saveText = "Guardar",
+  cancelText = "Cancelar",
+  submitButtonClassName,
+  maxWidth = "max-w-4xl",
 }: ModalProps) {
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -45,18 +52,19 @@ export default function ModalGeneral({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-general-title"
-        className="relative bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[95vh] flex flex-col overflow-hidden"
+        className={`relative bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full ${maxWidth} max-h-[95vh] flex flex-col overflow-hidden border border-gray-200 dark:border-gray-800`}
       >
         <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 dark:border-gray-800 shrink-0">
           <h2
             id="modal-general-title"
-            className="text-xl font-semibold text-gray-800 dark:text-gray-100"
+            className="text-lg font-semibold text-gray-800 dark:text-gray-100"
           >
             {title || ""}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-400 transition-colors"
+            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
           >
             <CloseI className="w-5 h-5" />
           </button>
@@ -66,21 +74,26 @@ export default function ModalGeneral({
           {children}
         </div>
         {onSave && (
-          <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 flex justify-end shrink-0 bg-gray-50 dark:bg-gray-900/50 rounded-b-2xl">
+          <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 flex justify-end gap-3 shrink-0 bg-gray-50 dark:bg-gray-900/50 rounded-b-2xl">
             <button
+              type="button"
               onClick={onClose}
-              className="px-6 py-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white rounded-xl font-medium transition-colors"
+              className="px-5 py-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white rounded-xl transition-colors"
             >
-              Cancelar
+              {cancelText}
             </button>
 
             <button
               type="submit"
               form={formId}
+              onClick={formId ? undefined : onSave}
               disabled={validator}
-              className="px-8 py-3 text-indigo-600 hover:bg-indigo-100 rounded-xl font-medium"
+              className={
+                submitButtonClassName ||
+                "px-6 py-2 text-xs font-semibold rounded-xl bg-purple-600 hover:bg-purple-700 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-1"
+              }
             >
-              {validator ? "Guardando..." : "Guardar"}
+              {validator ? "Guardando..." : saveText}
             </button>
           </div>
         )}
