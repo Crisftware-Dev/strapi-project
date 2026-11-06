@@ -248,9 +248,16 @@ export async function createTicketAction(
   data: Partial<Ticket>,
 ): Promise<{ data: Ticket }> {
   try {
+    const payload = {
+      ...data,
+      nro_ticket:
+        data.nro_ticket || Math.floor(100000 + Math.random() * 900000),
+      priority: data.priority || "MEDIUM",
+      ticket_status: data.ticket_status || "PENDIENTE",
+    };
     return await strapiJson<{ data: Ticket }>("/api/tickets", {
       method: "POST",
-      body: JSON.stringify({ data }),
+      body: JSON.stringify({ data: payload }),
     });
   } catch (error) {
     if (isRedirectError(error)) throw error;
