@@ -4,7 +4,10 @@ import type { Client, Plan, StrapiMedia } from "@/types/typesDB";
 import { strapiJson } from "@/lib/api";
 import { STRAPI_BASE_URL } from "@/lib/login-register";
 import { isRedirectError } from "@/lib/jwt";
-import { sanitizeClientPayload } from "@/lib/utils";
+import {
+  sanitizeClientPayload,
+  sanitizeTicketPayload,
+} from "@/lib/utils";
 import { Balance } from "@/types/balance";
 import { Invoice } from "@/types/invoice";
 import { Ticket } from "@/types/ticket";
@@ -249,7 +252,7 @@ export async function createTicketAction(
 ): Promise<{ data: Ticket }> {
   try {
     const payload = {
-      ...data,
+      ...sanitizeTicketPayload(data),
       nro_ticket:
         data.nro_ticket || Math.floor(100000 + Math.random() * 900000),
       priority: data.priority || "MEDIUM",
@@ -281,7 +284,7 @@ export async function updateTicketAction(
   try {
     return await strapiJson<{ data: Ticket }>(`/api/tickets/${documentId}`, {
       method: "PUT",
-      body: JSON.stringify({ data }),
+      body: JSON.stringify({ data: sanitizeTicketPayload(data) }),
     });
   } catch (error) {
     if (isRedirectError(error)) throw error;
