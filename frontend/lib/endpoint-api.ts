@@ -11,7 +11,7 @@ import type {
 import type { Invoice } from "@/types/invoice";
 import { strapiJson } from "./api";
 import { Balance } from "@/types/balance";
-import { Ticket } from "@/types/ticket";
+import { Ticket, TypeSupport } from "@/types/ticket";
 
 const CLIENT_POPULATE = [
   "populate[plans]=true",
@@ -214,6 +214,37 @@ export async function fetchPlans() {
     data: Plan[];
     meta: Record<string, unknown>;
   }>("/api/plans");
+
+  return { data: response.data };
+}
+
+export async function fetchUsers() {
+  const params = [
+    "fields[0]=fullname",
+    "fields[1]=lastname",
+    "filters[blocked][$eq]=false",
+    "pagination[pageSize]=200",
+  ].join("&");
+
+  const response = await strapiJson<{
+    data: User[];
+    meta: Record<string, unknown>;
+  }>(`/api/users?${params}`);
+
+  return { data: response.data };
+}
+
+export async function fetchTypeSupports() {
+  const params = [
+    "populate[support_reasons]=true",
+    "filters[active][$eq]=true",
+    "pagination[pageSize]=200",
+  ].join("&");
+
+  const response = await strapiJson<{
+    data: TypeSupport[];
+    meta: Record<string, unknown>;
+  }>(`/api/type-supports?${params}`);
 
   return { data: response.data };
 }
