@@ -13,6 +13,7 @@ import { createTicketAction, updateTicketAction } from "@/actions/mutations";
 import { Ticket } from "@/types/ticket";
 import { useTickets } from "@/hooks/useTickets";
 import { useTicketById } from "@/hooks/useTicketById";
+import { toInputTime } from "@/lib/utils";
 
 export type EditableTicketData = Partial<
   Omit<Ticket, "documentId" | "nro_ticket">
@@ -125,13 +126,13 @@ export function TicketProvider({ children }: { children: ReactNode }) {
         ticket_status: ticket.ticket_status || "PENDIENTE",
         subject: ticket.subject || "",
         scheduled_date: ticket.scheduled_date || "",
-        scheduled_time: ticket.scheduled_time || "",
+        scheduled_time: toInputTime(ticket.scheduled_time),
         ticket_closure: ticket.ticket_closure,
         scaled_to: ticket.scaled_to || "",
         type_support: ticket.type_support,
         support_reason: ticket.support_reason,
         assigned_to: ticket.assigned_to,
-        client: ticket.client,
+        cliente: ticket.cliente ?? ticket.client,
       });
     } else {
       setFormData(DEFAULT_TICKET_FORM);

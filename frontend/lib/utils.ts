@@ -1,9 +1,75 @@
 import { AppliedDiscount, Client, FileItem, Plan } from "@/types/typesDB";
+import type { Ticket } from "@/types/ticket";
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+
+export function toStrapiTime(value?: string | null): string | null {
+  if (!value) return null;
+
+  const match = value
+    .trim()
+    .match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d{1,3})?$/);
+
+  if (!match) return null;
+
+  const [, hours, minutes, seconds = "00"] = match;
+  return `${hours.padStart(2, "0")}:${minutes}:${seconds}.000`;
+}
+
+export function toInputTime(value?: string | null): string {
+  if (!value) return "";
+
+  const match = value.match(/^(\d{2}):(\d{2})/);
+  return match ? `${match[1]}:${match[2]}` : "";
+}
+
+export function sanitizeTicketPayload(data: Partial<Ticket>) {
+  const {
+    cliente,
+    client,
+    assigned_to,
+    type_support,
+    support_reason,
+    scheduled_time,
+    scheduled_date,
+    ...rest
+  } = data;
+
+  const payload: Record<string, unknown> = { ...rest };
+
+  const clienteRef = cliente ?? client;
+  if (clienteRef?.documentId) {
+    payload.cliente = clienteRef.documentId;
+  }
+
+  if (assigned_to?.documentId) {
+    payload.assigned_to = assigned_to.documentId;
+  }
+
+  if (type_support?.documentId) {
+    payload.type_support = type_support.documentId;
+  }
+
+  if (support_reason?.documentId) {
+    payload.support_reason = support_reason.documentId;
+  }
+
+  const time = toStrapiTime(scheduled_time);
+  if (time) {
+    payload.scheduled_time = time;
+  }
+
+  const date =
+    typeof scheduled_date === "string" ? scheduled_date.split("T")[0] : "";
+  if (date) {
+    payload.scheduled_date = date;
+  }
+
+  return payload;
 }
 
 
