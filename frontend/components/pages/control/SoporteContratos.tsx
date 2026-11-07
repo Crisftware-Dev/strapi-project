@@ -4,7 +4,19 @@ import { useMemo, useState } from "react";
 import { SupportI } from "@/components/icons/Icons";
 import { TicketProvider, useTicketContext } from "@/contexts/ticket-context";
 import ModalGeneral from "@/components/ui/ModalGeneral";
+import SearchClient from "@/components/ui/search-client";
+import { useUsers } from "@/hooks/useUsers";
+import { useTypeSupports } from "@/hooks/useTypeSupports";
+import { toInputTime } from "@/lib/utils";
 import type { Ticket } from "@/types/ticket";
+
+const AREAS_SOPORTE = [
+  "Soporte N1",
+  "Soporte N2",
+  "Redes",
+  "Cuadrilla",
+  "Administración",
+] as const;
 
 const PRIORIDAD_COLOR: Record<string, string> = {
   LOW: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-800",
@@ -53,6 +65,7 @@ function SoporteContratosContent() {
     tickets,
     isLoadingTickets,
     formData,
+    setFormData,
     handleField,
     resetFormData,
     handleCreateTicket,
@@ -62,6 +75,55 @@ function SoporteContratosContent() {
   } = useTicketContext();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const { data: users = [] } = useUsers(isModalOpen);
+  const { data: typeSupports = [] } = useTypeSupports(isModalOpen);
+
+  const hasClient = Boolean(formData.cliente);
+  const supportReasons = formData.type_support?.support_reasons ?? [];
+
+  const handleTypeSupportChange = (documentId: string) => {
+    const typeSupport = typeSupports.find((t) => t.documentId === documentId);
+    setFormData((prev) => ({
+      ...prev,
+      type_support: typeSupport,
+      support_reason: undefined,
+    }));
+  };
+
+  const handleSupportReasonChange = (documentId: string) => {
+    const supportReason = supportReasons.find(
+      (r) => r.documentId === documentId,
+    );
+    setFormData((prev) => ({ ...prev, support_reason: supportReason }));
+  };
+
+  const handleAssignedToChange = (documentId: string) => {
+    const user = users.find((u) => u.documentId === documentId);
+    setFormData((prev) => ({ ...prev, assigned_to: user }));
+  };
+
+  const selectedClient = formData.cliente;
+  const clientSummary = selectedClient
+    ? [
+        { label: "Identificación", value: selectedClient.identificacion },
+        { label: "Contrato", value: String(selectedClient.contrato ?? "") },
+        {
+          label: "Nombres y apellidos",
+          value: `${selectedClient.nombres ?? ""} ${selectedClient.apellidos ?? ""}`.trim(),
+        },
+        { label: "Dirección", value: selectedClient.ciudad },
+        {
+          label: "Plan",
+          value: [
+            selectedClient.tipoPlan,
+            (selectedClient.plans ?? []).map((p) => p.plan).join(", "),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        },
+      ]
+    : [];
 
   const { metricPending, metricScheduled, metricResolved } = useMemo(() => {
     let pending = 0;
@@ -108,10 +170,15 @@ function SoporteContratosContent() {
       return;
     }
 
-    if (!formData.description?.trim()) {
-      setNotification("La descripción del ticket es obligatoria.");
+    if (!formData.client) {
+      setNotification("Debe asociar un cliente al ticket.");
       return;
     }
+
+    // if (!formData.description?.trim()) {
+    //   setNotification("La descripción del ticket es obligatoria.");
+    //   return;
+    // }
 
     const success = await handleCreateTicket();
     if (success) {
@@ -123,7 +190,7 @@ function SoporteContratosContent() {
   return (
     <div className="max-w-4xl mx-auto p-4 space-y-5">
       {notification && (
-        <div className="px-4 py-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-xs font-medium text-purple-700 dark:text-purple-300 flex justify-between items-center transition-all">
+        <div className="px-4 py-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-xs font-medium text-purple-700 dark:text-purple-300 flex justify-between items-center transition-all relative z-1000">
           <span>{notification}</span>
           <button
             type="button"
@@ -166,9 +233,10 @@ function SoporteContratosContent() {
         title="Crear nuevo ticket de soporte"
         formId="soporte-ticket-modal-form"
         validator={isCreatingTicket}
+        disabled={!hasClient}
         saveText={isCreatingTicket ? "Creando..." : "Crear ticket"}
         cancelText="Cancelar"
-        maxWidth="max-w-2xl"
+        maxWidth="max-w-6xl"
       >
         <form
           id="soporte-ticket-modal-form"
@@ -176,6 +244,43 @@ function SoporteContratosContent() {
           className="space-y-4 py-1"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2 flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                Cliente asociado
+              </span>
+              <SearchClient
+                showContract={true}
+                onSelectClient={(client) => {
+                  setFormData((prev) => ({ ...prev, cliente: client }));
+                  return true;
+                }}
+              />
+              {hasClient && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-purple-100 dark:border-purple-900/40 bg-purple-50/40 dark:bg-purple-950/20 p-3">
+                  {clientSummary.map((item) => (
+                    <div key={item.label} className="flex flex-col">
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-purple-600/70 dark:text-purple-300/70">
+                        {item.label}
+                      </span>
+                      <span className="text-xs text-gray-800 dark:text-gray-200">
+                        {item.value || "—"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!hasClient && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  Seleccione un cliente para habilitar el formulario.
+                </p>
+              )}
+            </div>
+
+            <fieldset
+              disabled={!hasClient}
+              className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 border-0 p-0 m-0 min-w-0 disabled:opacity-60"
+            >
             <div className="sm:col-span-2 flex flex-col gap-1.5">
               <label
                 htmlFor="soporte-ticket-detail"
@@ -192,6 +297,57 @@ function SoporteContratosContent() {
                 placeholder="Ej: Pérdida intermitente de conectividad"
                 className={inputCls}
               />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="soporte-tipo-soporte"
+                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
+              >
+                Tipo de soporte
+              </label>
+              <select
+                id="soporte-tipo-soporte"
+                value={formData.type_support?.documentId ?? ""}
+                onChange={(e) => handleTypeSupportChange(e.target.value)}
+                className={inputCls}
+              >
+                <option value="">Seleccione...</option>
+                {typeSupports.map((type) => (
+                  <option
+                    key={type.documentId ?? type.slug}
+                    value={type.documentId ?? ""}
+                  >
+                    {type.name_support}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="soporte-motivo"
+                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
+              >
+                Motivo
+              </label>
+              <select
+                id="soporte-motivo"
+                value={formData.support_reason?.documentId ?? ""}
+                onChange={(e) => handleSupportReasonChange(e.target.value)}
+                disabled={!formData.type_support}
+                className={inputCls}
+              >
+                <option value="">Seleccione...</option>
+                {supportReasons.map((reason) => (
+                  <option
+                    key={reason.documentId ?? reason.slug}
+                    value={reason.documentId ?? ""}
+                  >
+                    {reason.reason_name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -237,19 +393,46 @@ function SoporteContratosContent() {
 
             <div className="flex flex-col gap-1.5">
               <label
+                htmlFor="soporte-asignado"
+                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
+              >
+                Asignado a
+              </label>
+              <select
+                id="soporte-asignado"
+                value={formData.assigned_to?.documentId ?? ""}
+                onChange={(e) => handleAssignedToChange(e.target.value)}
+                className={inputCls}
+              >
+                <option value="">Seleccione...</option>
+                {users.map((user) => (
+                  <option key={user.documentId} value={user.documentId ?? ""}>
+                    {`${user.fullname ?? ""} ${user.lastname ?? ""}`.trim()}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
                 htmlFor="soporte-escalado"
                 className="text-xs font-semibold text-gray-700 dark:text-gray-300"
               >
                 Escalado a / Área
               </label>
-              <input
+              <select
                 id="soporte-escalado"
-                type="text"
                 value={formData.scaled_to || ""}
                 onChange={(e) => handleField("scaled_to", e.target.value)}
-                placeholder="Ej: Soporte N2 / Redes / Cuadrilla"
                 className={inputCls}
-              />
+              >
+                <option value="">Seleccione...</option>
+                {AREAS_SOPORTE.map((area) => (
+                  <option key={area} value={area}>
+                    {area}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -282,7 +465,7 @@ function SoporteContratosContent() {
               <input
                 id="soporte-hora"
                 type="time"
-                value={formData.scheduled_time || ""}
+                value={toInputTime(formData.scheduled_time)}
                 onChange={(e) => handleField("scheduled_time", e.target.value)}
                 className={inputCls}
               />
@@ -293,11 +476,10 @@ function SoporteContratosContent() {
                 htmlFor="soporte-descripcion"
                 className="text-xs font-semibold text-gray-700 dark:text-gray-300"
               >
-                Descripción detallada <span className="text-red-500">*</span>
+                Descripción detallada
               </label>
               <textarea
                 id="soporte-descripcion"
-                required
                 rows={4}
                 value={formData.description || ""}
                 onChange={(e) => handleField("description", e.target.value)}
@@ -305,6 +487,7 @@ function SoporteContratosContent() {
                 className={`${inputCls} resize-none`}
               />
             </div>
+            </fieldset>
           </div>
         </form>
       </ModalGeneral>
