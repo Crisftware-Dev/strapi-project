@@ -1,77 +1,55 @@
 "use client";
 
-import { styles } from "@/app/styles/styles";
-import { SearchInput } from "./search";
-import { useState, type Dispatch, type SetStateAction } from "react";
-import { Client } from "@/types/typesDB";
-import { useClientContext } from "@/contexts/client-context";
-import { useClients } from "@/hooks/useClients";
+import { cn } from "@/lib/utils";
+import { SearchInput, SearchNames } from "./search";
+import ModalIdentificator from "@/components/pages/control/contracts/Modal";
+import { useClientSearch } from "@/hooks/useClientSearch";
+import type { Client } from "@/types/typesDB";
 
 interface SearchClientProps {
-  setIdResults: Dispatch<SetStateAction<Client[]>>;
-  setNameResults: Dispatch<SetStateAction<Client[]>>;
-  setIsModalOpen: Dispatch<SetStateAction<boolean>>;
-  setSearchContrato: Dispatch<SetStateAction<string>>;
+  onSelectClient: (client: Client) => boolean | void;
+  showName?: boolean;
+  showContract?: boolean;
+  autoSelectSingle?: boolean;
+  modalTitle?: string;
+  className?: string;
 }
 
 export default function SearchClient({
-  setIdResults,
-  setIsModalOpen,
-  setSearchContrato,
-  setNameResults,
+  onSelectClient,
+  showName = true,
+  showContract = true,
+  autoSelectSingle = true,
+  modalTitle,
+  className,
 }: SearchClientProps) {
-  const { trySelectClient } = useClientContext();
-
-  const [identifierInput, setIdentifierInput] = useState("");
-  const [isFetchEnabled, setIsFetchEnabled] = useState(false);
-  const [nameInput, setNameInput] = useState("");
-  const [contratoInput, setContratoInput] = useState("");
-
-  const { data } = useClients(isFetchEnabled);
-  const clients = data || [];
-
-  const handleIdentifierSearch = () => {
-    if (!identifierInput.trim()) return;
-
-    const found = clients.filter((c) =>
-      c.identificacion.includes(identifierInput),
-    );
-
-    if (found.length === 1) {
-      trySelectClient(found[0].documentId);
-    } else {
-      setIdResults(found);
-      setIsModalOpen(true);
-    }
-  };
-
-  const handleNameSearch = (value: string) => {
-    setNameInput(value);
-
-    if (!value.trim()) {
-      setNameResults([]);
-      return;
-    }
-
-    const filtered = clients.filter((client) => {
-      const fullName = `${client.apellidos} ${client.nombres}`.toLowerCase();
-      return fullName.includes(value.toLowerCase());
-    });
-
-    if (value.length > 2) {
-      setNameResults(filtered);
-    } else {
-      setNameResults([]);
-    }
-  };
-
-  const handleContratoSearch = () => {
-    if (!contratoInput.trim()) return;
-    setSearchContrato(contratoInput.trim());
-  };
+  const {
+    identifierInput,
+    setIdentifierInput,
+    nameInput,
+    contratoInput,
+    setContratoInput,
+    nameResults,
+    idResults,
+    isModalOpen,
+    showError,
+    errorMessage,
+    isLoading,
+    enableFetch,
+    closeModal,
+    selectClient,
+    handleIdentifierSearch,
+    handleNameSearch,
+    handleContratoSearch,
+  } = useClientSearch({ onSelectClient, autoSelectSingle });
 
   return (
-    <div className={styles.searchRow}>
+    <div
+      className={cn(
+        "relative flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-start sm:gap-4",
+        className,
+      )}
+    >
       <SearchInput
         ariaLabel="Buscar por identificación"
         type="text"
@@ -79,36 +57,53 @@ export default function SearchClient({
         placeholder="RUC, Cédula o Pasaporte"
         value={identifierInput}
         onChange={(e) => setIdentifierInput(e.target.value)}
-        onFocus={() => setIsFetchEnabled(true)}
+        onFocus={enableFetch}
         onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            handleIdentifierSearch();
-          }
+          if (e.key === "Enter") handleIdentifierSearch();
         }}
       />
 
-      <SearchInput
-        ariaLabel="Buscar por nombres y apellidos"
-        type="text"
-        id="name"
-        placeholder="Buscar por Apellidos y Nombres"
-        value={nameInput}
-        onChange={(e) => handleNameSearch(e.target.value)}
+      {showName && (
+        <SearchInput
+          ariaLabel="Buscar por nombres y apellidos"
+          type="text"
+          id="name"
+          placeholder="Buscar por Apellidos y Nombres"
+          value={nameInput}
+          onChange={(e) => handleNameSearch(e.target.value)}
+          onFocus={enableFetch}
+        />
+      )}
+
+      {showContract && (
+        <SearchInput
+          ariaLabel="Buscar por contrato"
+          type="text"
+          id="contract"
+          placeholder="Contrato"
+          value={contratoInput}
+          onChange={(e) => setContratoInput(e.target.value)}
+          onFocus={enableFetch}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") handleContratoSearch();
+          }}
+        />
+      )}
+
+      <SearchNames
+        showError={showError}
+        errorMessage={errorMessage}
+        nameResults={nameResults}
+        isLoading={isLoading}
+        handleClientSelect={selectClient}
       />
 
-      <SearchInput
-        ariaLabel="Buscar por contrato"
-        type="text"
-        id="contract"
-        placeholder="Contrato"
-        value={contratoInput}
-        onChange={(e) => setContratoInput(e.target.value)}
-        onFocus={() => setIsFetchEnabled(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            handleContratoSearch();
-          }
-        }}
+      <ModalIdentificator
+        isOpen={isModalOpen}
+        onClose={closeModal}
+        resultados={idResults}
+        handleClientSelect={selectClient}
+        title={modalTitle}
       />
     </div>
   );
