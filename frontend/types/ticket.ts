@@ -1,12 +1,14 @@
 import { Client, User } from "./typesDB";
 
 export interface SupportReason {
+  documentId?: string;
   reason_name: string;
   slug: string;
   active: boolean;
 }
 
 export interface TypeSupport {
+  documentId?: string;
   name_support: string;
   slug: string;
   active: boolean;
@@ -16,7 +18,7 @@ export interface TypeSupport {
 export interface Ticket {
   documentId: string;
   nro_ticket: number;
-  description: string;
+  description?: string;
   ticket_detail: string;
   priority: string;
   ticket_status: string;

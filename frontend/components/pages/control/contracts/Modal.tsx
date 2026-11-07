@@ -7,6 +7,7 @@ interface ModalProps {
   onClose: () => void;
   resultados: Client[];
   handleClientSelect: (item: Client) => void;
+  title?: string;
 }
 
 export default function ModalIdentificator({
@@ -14,6 +15,7 @@ export default function ModalIdentificator({
   onClose,
   resultados,
   handleClientSelect,
+  title = "El cliente tiene varios contratos",
 }: ModalProps) {
   if (!isOpen) return null;
 
@@ -27,7 +29,7 @@ export default function ModalIdentificator({
       >
         <div className="modal-header">
           <h2 id="modal-contratos-title" className="modal-title">
-            El cliente tiene varios contratos
+            {title}
           </h2>
         </div>
 

@@ -13,6 +13,7 @@ interface ModalProps {
   cancelText?: string;
   submitButtonClassName?: string;
   maxWidth?: string;
+  disabled?: boolean;
 }
 
 export default function ModalGeneral({
@@ -27,6 +28,7 @@ export default function ModalGeneral({
   cancelText = "Cancelar",
   submitButtonClassName,
   maxWidth = "max-w-4xl",
+  disabled = false,
 }: ModalProps) {
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -87,7 +89,7 @@ export default function ModalGeneral({
               type="submit"
               form={formId}
               onClick={formId ? undefined : onSave}
-              disabled={validator}
+              disabled={validator || disabled}
               className={
                 submitButtonClassName ||
                 "px-6 py-2 text-xs font-semibold rounded-xl bg-purple-600 hover:bg-purple-700 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-1"
