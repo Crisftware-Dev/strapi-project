@@ -88,7 +88,7 @@ export function TicketProvider({ children }: { children: ReactNode }) {
   const handleCreateTicket = useCallback(async (): Promise<boolean> => {
     setIsCreatingTicket(true);
     try{
-      const res = await createTicketAction(formData);
+      await createTicketAction(formData);
       setNotification("Ticket creado correctamente");
       refetchTickets();
       return true;
