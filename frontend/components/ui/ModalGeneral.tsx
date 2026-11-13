@@ -49,7 +49,7 @@ export default function ModalGeneral({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 dark:bg-black/80 p-4 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-x-0 bottom-0 top-8 z-2500 flex items-center justify-center bg-black/60 dark:bg-black/80 p-4 sm:p-6 overflow-y-auto">
       <div
         role="dialog"
         aria-modal="true"

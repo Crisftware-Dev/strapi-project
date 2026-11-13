@@ -14,7 +14,6 @@ import { useInvoiceContext } from "@/contexts/invoice-context";
 import { cn } from "@/lib/utils";
 
 export default function RenderPaymentsHistory() {
-  const [active, setActive] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { selectedClientId } = useClientContext();
   const {
