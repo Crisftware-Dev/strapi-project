@@ -9,6 +9,8 @@ import { useUsers } from "@/hooks/useUsers";
 import { useTypeSupports } from "@/hooks/useTypeSupports";
 import { toInputTime } from "@/lib/utils";
 import type { Ticket } from "@/types/ticket";
+import { Button } from "@/components/ui/button";
+import { useTicketById } from "@/hooks/useTicketById";
 
 const AREAS_SOPORTE = [
   "Soporte N1",
@@ -20,11 +22,14 @@ const AREAS_SOPORTE = [
 
 const PRIORIDAD_COLOR: Record<string, string> = {
   LOW: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-800",
-  MEDIUM: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800",
+  MEDIUM:
+    "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800",
   HIGH: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border border-red-200 dark:border-red-800",
-  "VERY HIGH": "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 border border-purple-200 dark:border-purple-800",
+  "VERY HIGH":
+    "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 border border-purple-200 dark:border-purple-800",
   Alta: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  Media: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
+  Media:
+    "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
   Baja: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
 };
 
@@ -39,13 +44,19 @@ const PRIORIDAD_LABEL: Record<string, string> = {
 };
 
 const ESTADO_COLOR: Record<string, string> = {
-  PENDIENTE: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-200 dark:border-blue-800",
-  AGENDADO: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800",
-  "RE-AGENDADO": "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border border-orange-200 dark:border-orange-800",
-  RESUELTO: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800",
-  RECHAZADO: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border border-rose-200 dark:border-rose-800",
+  PENDIENTE:
+    "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-200 dark:border-blue-800",
+  AGENDADO:
+    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800",
+  "RE-AGENDADO":
+    "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border border-orange-200 dark:border-orange-800",
+  RESUELTO:
+    "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800",
+  RECHAZADO:
+    "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border border-rose-200 dark:border-rose-800",
   Abierto: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-  "En proceso": "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+  "En proceso":
+    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
   Cerrado: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
 };
 
@@ -64,66 +75,15 @@ function SoporteContratosContent() {
   const {
     tickets,
     isLoadingTickets,
-    formData,
-    setFormData,
-    handleField,
     resetFormData,
-    handleCreateTicket,
     isCreatingTicket,
     notification,
     setNotification,
   } = useTicketContext();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const { data: users = [] } = useUsers(isModalOpen);
-  const { data: typeSupports = [] } = useTypeSupports(isModalOpen);
-
-  const hasClient = Boolean(formData.cliente);
-  const supportReasons = formData.type_support?.support_reasons ?? [];
-
-  const handleTypeSupportChange = (documentId: string) => {
-    const typeSupport = typeSupports.find((t) => t.documentId === documentId);
-    setFormData((prev) => ({
-      ...prev,
-      type_support: typeSupport,
-      support_reason: undefined,
-    }));
-  };
-
-  const handleSupportReasonChange = (documentId: string) => {
-    const supportReason = supportReasons.find(
-      (r) => r.documentId === documentId,
-    );
-    setFormData((prev) => ({ ...prev, support_reason: supportReason }));
-  };
-
-  const handleAssignedToChange = (documentId: string) => {
-    const user = users.find((u) => u.documentId === documentId);
-    setFormData((prev) => ({ ...prev, assigned_to: user }));
-  };
-
-  const selectedClient = formData.cliente;
-  const clientSummary = selectedClient
-    ? [
-        { label: "Identificación", value: selectedClient.identificacion },
-        { label: "Contrato", value: String(selectedClient.contrato ?? "") },
-        {
-          label: "Nombres y apellidos",
-          value: `${selectedClient.nombres ?? ""} ${selectedClient.apellidos ?? ""}`.trim(),
-        },
-        { label: "Dirección", value: selectedClient.ciudad },
-        {
-          label: "Plan",
-          value: [
-            selectedClient.tipoPlan,
-            (selectedClient.plans ?? []).map((p) => p.plan).join(", "),
-          ]
-            .filter(Boolean)
-            .join(" · "),
-        },
-      ]
-    : [];
+  const [tickeId, setTickedId] = useState("");
+  const [openTicket, setOpenTicket] = useState(false);
 
   const { metricPending, metricScheduled, metricResolved } = useMemo(() => {
     let pending = 0;
@@ -162,29 +122,10 @@ function SoporteContratosContent() {
     resetFormData();
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (!formData.ticket_detail?.trim()) {
-      setNotification("El asunto o detalle del ticket es obligatorio.");
-      return;
-    }
-
-    if (!formData.client) {
-      setNotification("Debe asociar un cliente al ticket.");
-      return;
-    }
-
-    // if (!formData.description?.trim()) {
-    //   setNotification("La descripción del ticket es obligatoria.");
-    //   return;
-    // }
-
-    const success = await handleCreateTicket();
-    if (success) {
-      setIsModalOpen(false);
-      resetFormData();
-    }
+  const handleEdit = (id: string) => {
+    setTickedId(id);
+    setOpenTicket(true);
+    setIsModalOpen(true);
   };
 
   return (
@@ -226,28 +167,268 @@ function SoporteContratosContent() {
         </button>
       </div>
 
-      <ModalGeneral
+      <TicketOpen
         isOpen={isModalOpen}
         onClose={handleCloseModal}
-        onSave={() => {}}
-        title="Crear nuevo ticket de soporte"
-        formId="soporte-ticket-modal-form"
+        title={tickeId ? `Editar ticket de soporte` : `Nuevo ticket de soporte`}
         validator={isCreatingTicket}
-        disabled={!hasClient}
-        saveText={isCreatingTicket ? "Creando..." : "Crear ticket"}
-        cancelText="Cancelar"
-        maxWidth="max-w-6xl"
+        tickeId={tickeId}
+        openTicket={openTicket}
+      />
+
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          {
+            label: "Abiertos / Pendientes",
+            value: metricPending,
+            color: "text-blue-600 dark:text-blue-400",
+          },
+          {
+            label: "En proceso / Agendados",
+            value: metricScheduled,
+            color: "text-amber-600 dark:text-amber-400",
+          },
+          {
+            label: "Cerrados / Resueltos",
+            value: metricResolved,
+            color: "text-emerald-600 dark:text-emerald-400",
+          },
+        ].map((m) => (
+          <div
+            key={m.label}
+            className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-3 text-center shadow-sm"
+          >
+            <p className={`text-lg font-bold ${m.color}`}>{m.value}</p>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+              {m.label}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+          <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+            Tickets registrados ({tickets.length})
+          </span>
+          {isLoadingTickets && (
+            <span className="text-[11px] text-purple-600 dark:text-purple-400 animate-pulse">
+              Cargando...
+            </span>
+          )}
+        </div>
+
+        {tickets.length === 0 ? (
+          <div className="p-8 text-center text-xs text-gray-500 dark:text-gray-400">
+            No hay tickets registrados en este momento. Haz clic en{" "}
+            <strong className="text-purple-600 dark:text-purple-400">
+              + Nuevo ticket
+            </strong>{" "}
+            para registrar uno.
+          </div>
+        ) : (
+          <ul className="divide-y divide-gray-50 dark:divide-gray-800">
+            {tickets.map((t: Ticket) => {
+              const ticketId = t.nro_ticket
+                ? `TKT-${String(t.nro_ticket).padStart(4, "0")}`
+                : t.documentId
+                  ? `TKT-${t.documentId.slice(0, 6)}`
+                  : "TKT";
+              const priorityKey = t.priority || "MEDIUM";
+              const statusKey = t.ticket_status || "PENDIENTE";
+              const displayDate = t.scheduled_date
+                ? String(t.scheduled_date).split("T")[0]
+                : t.createdAt
+                  ? new Date(t.createdAt).toLocaleDateString()
+                  : "Sin fecha";
+
+              return (
+                <li
+                  key={t.documentId || t.nro_ticket}
+                  className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
+                >
+                  <span className="text-[11px] font-mono text-purple-600 dark:text-purple-400 w-20 shrink-0">
+                    {ticketId}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-gray-800 dark:text-gray-200 font-medium truncate">
+                      {t.ticket_detail || t.subject || "Sin asunto"}
+                    </p>
+                    {t.description && (
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                        {t.description}
+                      </p>
+                    )}
+                  </div>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium ${PRIORIDAD_COLOR[priorityKey] || PRIORIDAD_COLOR.MEDIUM}`}
+                  >
+                    {PRIORIDAD_LABEL[priorityKey] || priorityKey}
+                  </span>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium ${ESTADO_COLOR[statusKey] || ESTADO_COLOR.PENDIENTE}`}
+                  >
+                    {ESTADO_LABEL[statusKey] || statusKey}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-gray-400">
+                    {displayDate}
+                  </span>
+                  <Button
+                    onClick={() => handleEdit(t.documentId)}
+                    className={"text-[11px] font-mono  w-20 shrink-0"}
+                  >
+                    Editar
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function SoporteContratos() {
+  return (
+    <TicketProvider>
+      <SoporteContratosContent />
+    </TicketProvider>
+  );
+}
+
+const inputCls = `
+  w-full px-3 py-2 text-xs
+  bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700
+  rounded-lg text-gray-900 dark:text-gray-100
+  placeholder:text-gray-400 dark:placeholder:text-gray-500
+  focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-400
+  transition-all duration-150
+`;
+
+interface TicketOpenProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  validator: boolean;
+  tickeId?: string;
+  openTicket: boolean;
+}
+
+export function TicketOpen({
+  isOpen,
+  onClose,
+  title,
+  validator,
+  tickeId,
+  openTicket,
+}: TicketOpenProps) {
+  const {
+    handleCreateTicket,
+    formData,
+    setFormData,
+    resetFormData,
+    setNotification,
+    handleField,
+    handleUpdateTicket,
+  } = useTicketContext();
+
+  const { data: users = [] } = useUsers(isOpen);
+  const { data: typeSupports = [] } = useTypeSupports(isOpen);
+  const { data: ticket } = useTicketById(tickeId || "");
+
+  const hasClient = Boolean(formData.cliente);
+  const supportReasons = formData.type_support?.support_reasons ?? [];
+
+  const selectedClient = formData.cliente;
+
+  const handleTypeSupportChange = (documentId: string) => {
+    const typeSupport = typeSupports.find((t) => t.documentId === documentId);
+    setFormData((prev) => ({
+      ...prev,
+      type_support: typeSupport,
+      support_reason: undefined,
+    }));
+  };
+
+  const handleSupportReasonChange = (documentId: string) => {
+    const supportReason = supportReasons.find(
+      (r) => r.documentId === documentId,
+    );
+    setFormData((prev) => ({ ...prev, support_reason: supportReason }));
+  };
+
+  const handleAssignedToChange = (documentId: string) => {
+    const user = users.find((u) => u.documentId === documentId);
+    setFormData((prev) => ({ ...prev, assigned_to: user }));
+  };
+
+  const clientSummary = selectedClient
+    ? [
+        { label: "Identificación", value: selectedClient.identificacion },
+        { label: "Contrato", value: String(selectedClient.contrato ?? "") },
+        {
+          label: "Nombres y apellidos",
+          value:
+            `${selectedClient.nombres ?? ""} ${selectedClient.apellidos ?? ""}`.trim(),
+        },
+        { label: "Dirección", value: selectedClient.ciudad },
+        {
+          label: "Plan",
+          value: [
+            selectedClient.tipoPlan,
+            (selectedClient.plans ?? []).map((p) => p.plan).join(", "),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        },
+      ]
+    : [];
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!formData.ticket_detail?.trim()) {
+      setNotification("El asunto o detalle del ticket es obligatorio.");
+      return;
+    }
+
+    if (!formData.client) {
+      setNotification("Debe asociar un cliente al ticket.");
+      return;
+    }
+
+    const success = await handleCreateTicket();
+    if (success) {
+      onClose();
+      resetFormData();
+    }
+  };
+
+  return (
+    <ModalGeneral
+      isOpen={isOpen}
+      onClose={onClose}
+      onSave={() => {}}
+      title={title}
+      formId="soporte-ticket-modal-form"
+      validator={validator}
+      disabled={!hasClient}
+      saveText={validator ? "Creando..." : "Crear ticket"}
+      cancelText="Cancelar"
+      maxWidth="max-w-6xl"
+    >
+      <form
+        id="soporte-ticket-modal-form"
+        onSubmit={openTicket ? handleUpdateTicket : handleSubmit}
+        className="space-y-4 py-1"
       >
-        <form
-          id="soporte-ticket-modal-form"
-          onSubmit={handleSubmit}
-          className="space-y-4 py-1"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2 flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                Cliente asociado
-              </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2 flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+              Cliente asociado
+            </span>
+            {!openTicket && (
               <SearchClient
                 showContract={true}
                 onSelectClient={(client) => {
@@ -255,38 +436,40 @@ function SoporteContratosContent() {
                   return true;
                 }}
               />
-              {hasClient && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-purple-100 dark:border-purple-900/40 bg-purple-50/40 dark:bg-purple-950/20 p-3">
-                  {clientSummary.map((item) => (
-                    <div key={item.label} className="flex flex-col">
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-purple-600/70 dark:text-purple-300/70">
-                        {item.label}
-                      </span>
-                      <span className="text-xs text-gray-800 dark:text-gray-200">
-                        {item.value || "—"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+            )}
+            {hasClient && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-purple-100 dark:border-purple-900/40 bg-purple-50/40 dark:bg-purple-950/20 p-3">
+                {clientSummary.map((item) => (
+                  <div key={item.label} className="flex flex-col">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-purple-600/70 dark:text-purple-300/70">
+                      {item.label}
+                    </span>
+                    <span className="text-xs text-gray-800 dark:text-gray-200">
+                      {item.value || "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
 
-              {!hasClient && (
-                <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                  Seleccione un cliente para habilitar el formulario.
-                </p>
-              )}
-            </div>
+            {!hasClient && (
+              <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                Seleccione un cliente para habilitar el formulario.
+              </p>
+            )}
+          </div>
 
-            <fieldset
-              disabled={!hasClient}
-              className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 border-0 p-0 m-0 min-w-0 disabled:opacity-60"
-            >
+          <fieldset
+            disabled={!hasClient}
+            className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 border-0 p-0 m-0 min-w-0 disabled:opacity-60"
+          >
             <div className="sm:col-span-2 flex flex-col gap-1.5">
               <label
                 htmlFor="soporte-ticket-detail"
                 className="text-xs font-semibold text-gray-700 dark:text-gray-300"
               >
-                Asunto / Detalle del ticket <span className="text-red-500">*</span>
+                Asunto / Detalle del ticket{" "}
+                <span className="text-red-500">*</span>
               </label>
               <input
                 id="soporte-ticket-detail"
@@ -487,131 +670,9 @@ function SoporteContratosContent() {
                 className={`${inputCls} resize-none`}
               />
             </div>
-            </fieldset>
-          </div>
-        </form>
-      </ModalGeneral>
-
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          {
-            label: "Abiertos / Pendientes",
-            value: metricPending,
-            color: "text-blue-600 dark:text-blue-400",
-          },
-          {
-            label: "En proceso / Agendados",
-            value: metricScheduled,
-            color: "text-amber-600 dark:text-amber-400",
-          },
-          {
-            label: "Cerrados / Resueltos",
-            value: metricResolved,
-            color: "text-emerald-600 dark:text-emerald-400",
-          },
-        ].map((m) => (
-          <div
-            key={m.label}
-            className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-3 text-center shadow-sm"
-          >
-            <p className={`text-lg font-bold ${m.color}`}>{m.value}</p>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-              {m.label}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
-          <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-            Tickets registrados ({tickets.length})
-          </span>
-          {isLoadingTickets && (
-            <span className="text-[11px] text-purple-600 dark:text-purple-400 animate-pulse">
-              Cargando...
-            </span>
-          )}
+          </fieldset>
         </div>
-
-        {tickets.length === 0 ? (
-          <div className="p-8 text-center text-xs text-gray-500 dark:text-gray-400">
-            No hay tickets registrados en este momento. Haz clic en{" "}
-            <strong className="text-purple-600 dark:text-purple-400">
-              + Nuevo ticket
-            </strong>{" "}
-            para registrar uno.
-          </div>
-        ) : (
-          <ul className="divide-y divide-gray-50 dark:divide-gray-800">
-            {tickets.map((t: Ticket) => {
-              const ticketId = t.nro_ticket
-                ? `TKT-${String(t.nro_ticket).padStart(4, "0")}`
-                : t.documentId
-                  ? `TKT-${t.documentId.slice(0, 6)}`
-                  : "TKT";
-              const priorityKey = t.priority || "MEDIUM";
-              const statusKey = t.ticket_status || "PENDIENTE";
-              const displayDate = t.scheduled_date
-                ? String(t.scheduled_date).split("T")[0]
-                : t.createdAt
-                  ? new Date(t.createdAt).toLocaleDateString()
-                  : "Sin fecha";
-
-              return (
-                <li
-                  key={t.documentId || t.nro_ticket}
-                  className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
-                >
-                  <span className="text-[11px] font-mono text-purple-600 dark:text-purple-400 w-20 shrink-0">
-                    {ticketId}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs text-gray-800 dark:text-gray-200 font-medium truncate">
-                      {t.ticket_detail || t.subject || "Sin asunto"}
-                    </p>
-                    {t.description && (
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                        {t.description}
-                      </p>
-                    )}
-                  </div>
-                  <span
-                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium ${PRIORIDAD_COLOR[priorityKey] || PRIORIDAD_COLOR.MEDIUM}`}
-                  >
-                    {PRIORIDAD_LABEL[priorityKey] || priorityKey}
-                  </span>
-                  <span
-                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium ${ESTADO_COLOR[statusKey] || ESTADO_COLOR.PENDIENTE}`}
-                  >
-                    {ESTADO_LABEL[statusKey] || statusKey}
-                  </span>
-                  <span className="shrink-0 text-[11px] text-gray-400">
-                    {displayDate}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </div>
+      </form>
+    </ModalGeneral>
   );
 }
-
-export default function SoporteContratos() {
-  return (
-    <TicketProvider>
-      <SoporteContratosContent />
-    </TicketProvider>
-  );
-}
-
-const inputCls = `
-  w-full px-3 py-2 text-xs
-  bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700
-  rounded-lg text-gray-900 dark:text-gray-100
-  placeholder:text-gray-400 dark:placeholder:text-gray-500
-  focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-400
-  transition-all duration-150
-`;
