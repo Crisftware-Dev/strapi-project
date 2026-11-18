@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SupportI } from "@/components/icons/Icons";
 import { TicketProvider, useTicketContext } from "@/contexts/ticket-context";
 import ModalGeneral from "@/components/ui/ModalGeneral";
@@ -82,7 +82,7 @@ function SoporteContratosContent() {
   } = useTicketContext();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [tickeId, setTickedId] = useState("");
+  const [ticketId, setTickedId] = useState("");
   const [openTicket, setOpenTicket] = useState(false);
 
   const { metricPending, metricScheduled, metricResolved } = useMemo(() => {
@@ -114,11 +114,15 @@ function SoporteContratosContent() {
 
   const handleOpenModal = () => {
     resetFormData();
+    setTickedId("");
+    setOpenTicket(false);
     setIsModalOpen(true);
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
+    setOpenTicket(false);
+    setTickedId("");
     resetFormData();
   };
 
@@ -170,9 +174,11 @@ function SoporteContratosContent() {
       <TicketOpen
         isOpen={isModalOpen}
         onClose={handleCloseModal}
-        title={tickeId ? `Editar ticket de soporte` : `Nuevo ticket de soporte`}
+        title={
+          ticketId ? `Editar ticket de soporte` : `Nuevo ticket de soporte`
+        }
         validator={isCreatingTicket}
-        tickeId={tickeId}
+        ticketId={ticketId}
         openTicket={openTicket}
       />
 
@@ -311,7 +317,7 @@ interface TicketOpenProps {
   onClose: () => void;
   title: string;
   validator: boolean;
-  tickeId?: string;
+  ticketId?: string;
   openTicket: boolean;
 }
 
@@ -320,7 +326,7 @@ export function TicketOpen({
   onClose,
   title,
   validator,
-  tickeId,
+  ticketId,
   openTicket,
 }: TicketOpenProps) {
   const {
@@ -333,14 +339,44 @@ export function TicketOpen({
     handleUpdateTicket,
   } = useTicketContext();
 
-  const { data: users = [] } = useUsers(isOpen);
+  const {
+    data: users = [],
+    isFetching: isFetchingUsers,
+    isError: isUsersError,
+    error: usersError,
+    refetch: refetchUsers,
+  } = useUsers(isOpen);
   const { data: typeSupports = [] } = useTypeSupports(isOpen);
-  const { data: ticket } = useTicketById(tickeId || "");
+  const { data: ticket } = useTicketById(ticketId || "");
+  const hydratedTicketIdRef = useRef<string | null>(null);
+  const wasModalOpenRef = useRef(false);
 
-  const hasClient = Boolean(formData.cliente);
+  useEffect(() => {
+    if (isOpen && wasModalOpenRef.current) void refetchUsers();
+    wasModalOpenRef.current = isOpen;
+  }, [isOpen, refetchUsers]);
+
+  useEffect(() => {
+    if (!openTicket || !ticketId) {
+      hydratedTicketIdRef.current = null;
+      return;
+    }
+
+    if (
+      !ticket ||
+      ticket.documentId !== ticketId ||
+      hydratedTicketIdRef.current === ticketId
+    ) {
+      return;
+    }
+
+    resetFormData(ticket);
+    hydratedTicketIdRef.current = ticketId;
+  }, [openTicket, ticketId, ticket, resetFormData]);
+
+  const selectedClient = formData.cliente ?? formData.client;
+  const hasClient = Boolean(selectedClient);
   const supportReasons = formData.type_support?.support_reasons ?? [];
-
-  const selectedClient = formData.cliente;
 
   const handleTypeSupportChange = (documentId: string) => {
     const typeSupport = typeSupports.find((t) => t.documentId === documentId);
@@ -393,15 +429,23 @@ export function TicketOpen({
       return;
     }
 
-    if (!formData.client) {
+    if (!selectedClient) {
       setNotification("Debe asociar un cliente al ticket.");
       return;
     }
 
-    const success = await handleCreateTicket();
-    if (success) {
-      onClose();
-      resetFormData();
+    if (openTicket) {
+      const success = await handleUpdateTicket(ticketId || "", formData);
+      if (success) {
+        onClose();
+        resetFormData();
+      }
+    } else {
+      const success = await handleCreateTicket();
+      if (success) {
+        onClose();
+        resetFormData();
+      }
     }
   };
 
@@ -414,13 +458,13 @@ export function TicketOpen({
       formId="soporte-ticket-modal-form"
       validator={validator}
       disabled={!hasClient}
-      saveText={validator ? "Creando..." : "Crear ticket"}
+      saveText={validator ? "Guardando..." : "Guardar ticket"}
       cancelText="Cancelar"
       maxWidth="max-w-6xl"
     >
       <form
         id="soporte-ticket-modal-form"
-        onSubmit={openTicket ? handleUpdateTicket : handleSubmit}
+        onSubmit={handleSubmit}
         className="space-y-4 py-1"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -452,7 +496,7 @@ export function TicketOpen({
               </div>
             )}
 
-            {!hasClient && (
+            {!hasClient && !openTicket && (
               <p className="text-[11px] text-amber-600 dark:text-amber-400">
                 Seleccione un cliente para habilitar el formulario.
               </p>
@@ -585,15 +629,31 @@ export function TicketOpen({
                 id="soporte-asignado"
                 value={formData.assigned_to?.documentId ?? ""}
                 onChange={(e) => handleAssignedToChange(e.target.value)}
+                disabled={isFetchingUsers || isUsersError}
                 className={inputCls}
               >
-                <option value="">Seleccione...</option>
+                <option value="">
+                  {isFetchingUsers
+                    ? "Cargando usuarios..."
+                    : isUsersError
+                      ? "No se pudieron cargar"
+                      : users.length === 0
+                        ? "No hay usuarios activos"
+                        : "Seleccione..."}
+                </option>
                 {users.map((user) => (
                   <option key={user.documentId} value={user.documentId ?? ""}>
                     {`${user.fullname ?? ""} ${user.lastname ?? ""}`.trim()}
                   </option>
                 ))}
               </select>
+              {isUsersError && (
+                <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                  {usersError instanceof Error
+                    ? usersError.message
+                    : "Error al cargar los usuarios."}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">
