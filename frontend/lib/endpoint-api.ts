@@ -218,7 +218,7 @@ export async function fetchPlans() {
   return { data: response.data };
 }
 
-export async function fetchUsers() {
+export async function fetchUsers(): Promise<{ data: User[] }> {
   const params = [
     "fields[0]=fullname",
     "fields[1]=lastname",
@@ -226,12 +226,9 @@ export async function fetchUsers() {
     "pagination[pageSize]=200",
   ].join("&");
 
-  const response = await strapiJson<{
-    data: User[];
-    meta: Record<string, unknown>;
-  }>(`/api/users?${params}`);
+  const users = await strapiJson<User[] | null>(`/api/users?${params}`);
 
-  return { data: response.data };
+  return { data: users ?? [] };
 }
 
 export async function fetchTypeSupports() {
