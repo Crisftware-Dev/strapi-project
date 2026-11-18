@@ -74,12 +74,16 @@ export async function strapiJson<T>(endpoint: string, options: RequestInit = {})
     throw new Error(errorText || 'Error al obtener datos');
   }
 
-  if (res.status === 204 || res.headers.get('content-length') === '0') {
+  if (res.status === 204) {
     return null as T;
   }
 
+  const text = await res.text();
+  if (!text) {
+    throw new Error("Strapi devolvió una respuesta vacía.");
+  }
 
-  return res.json() as Promise<T>;
+  return JSON.parse(text) as T;
 }
 
 // EN CONSTRUCCIÓN, ESTOY REALIZANDO LA FUNCION FETCH GLOBAL PARA PETICIONES COMO AL USER, CLIENTES, ETC.
