@@ -11,7 +11,12 @@ import type {
 import type { Invoice } from "@/types/invoice";
 import { strapiJson } from "./api";
 import { Balance } from "@/types/balance";
-import { Ticket, TypeSupport } from "@/types/ticket";
+import {
+  Ticket,
+  TicketPagination,
+  TicketsResponse,
+  TypeSupport,
+} from "@/types/ticket";
 
 const CLIENT_POPULATE = [
   "populate[plans]=true",
@@ -89,10 +94,13 @@ const TICKETS_FILTERS = [
   "fields[5]=description",
   "fields[6]=scheduled_date",
   "fields[7]=scheduled_time",
+  "fields[8]=createdAt",
   "populate[assigned_to]=true",
   "populate[cliente][fields][0]=contrato",
   "populate[cliente][fields][1]=nombres",
   "populate[cliente][fields][2]=apellidos",
+  "populate[cliente][fields][3]=ciudad",
+  "populate[type_support][fields][0]=name_support",
 ].join("&");
 
 const SEARCH_PAGE_SIZE = 20;
@@ -306,13 +314,20 @@ export async function fecthInvoicesById(documentId: string) {
   return { data: response.data };
 }
 
-export async function fetchTickets() {
-  const response = await strapiJson<{
-    data: Ticket[];
-    meta: Record<string, unknown>;
-  }>(`/api/tickets?${TICKETS_FILTERS}`);
+export async function fetchTickets(page = 1): Promise<TicketsResponse> {
+  const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+  const response = await strapiJson<TicketsResponse>(
+    `/api/tickets?${TICKETS_FILTERS}&pagination[page]=${safePage}&pagination[pageSize]=20`,
+  );
 
-  return { data: response.data };
+  const pagination: TicketPagination = response?.meta?.pagination ?? {
+    page: safePage,
+    pageSize: 20,
+    pageCount: 1,
+    total: response?.data?.length ?? 0,
+  };
+
+  return { data: response?.data ?? [], meta: { pagination } };
 }
 
 export async function fetchTicketById(documentId: string) {

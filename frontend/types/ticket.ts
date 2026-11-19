@@ -15,6 +15,20 @@ export interface TypeSupport {
   support_reasons: SupportReason[];
 }
 
+export interface TicketPagination {
+  page: number;
+  pageSize: number;
+  pageCount: number;
+  total: number;
+}
+
+export interface TicketsResponse {
+  data: Ticket[];
+  meta: {
+    pagination: TicketPagination;
+  };
+}
+
 export interface Ticket {
   documentId: string;
   nro_ticket: number;

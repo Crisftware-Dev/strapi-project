@@ -1,12 +1,11 @@
 import { fetchTickets } from "@/lib/endpoint-api";
-import { Ticket } from "@/types/ticket";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-export function useTickets(enabled: boolean = false) {
+export function useTickets(page = 1, enabled = false) {
   return useQuery({
-    queryKey: ["tickets"],
-    queryFn: fetchTickets,
+    queryKey: ["tickets", page],
+    queryFn: () => fetchTickets(page),
     enabled,
-    select: (response: { data: Ticket[] }) => response.data,
+    placeholderData: keepPreviousData,
   });
 }
