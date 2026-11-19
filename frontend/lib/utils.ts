@@ -7,6 +7,59 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+export function formatTicketNumber(
+  ticket: Pick<Ticket, "nro_ticket" | "documentId">,
+) {
+  if (ticket.nro_ticket) {
+    return `TKT-${String(ticket.nro_ticket).padStart(4, "0")}`;
+  }
+
+  if (ticket.documentId) {
+    return `TKT-${ticket.documentId.slice(0, 6)}`;
+  }
+
+  return "TKT";
+}
+
+export function formatFullName(...parts: Array<string | null | undefined>) {
+  return parts
+    .filter((part): part is string => Boolean(part?.trim()))
+    .join(" ")
+    .trim();
+}
+
+export function formatTicketDate(value?: Date | string | null) {
+  if (!value) return "Sin fecha";
+
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "Sin fecha";
+
+  return new Intl.DateTimeFormat("es-CO", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+export function buildPageList(current: number, total: number): (number | "...")[] {
+  if (total <= 1) return [];
+
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+
+  const pages: (number | "...")[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) pages.push("...");
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (end < total - 1) pages.push("...");
+  pages.push(total);
+
+  return pages;
+}
+
 export function toStrapiTime(value?: string | null): string | null {
   if (!value) return null;
 
