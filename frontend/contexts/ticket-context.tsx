@@ -10,7 +10,7 @@ import {
   ReactNode,
 } from "react";
 import { createTicketAction, updateTicketAction } from "@/actions/mutations";
-import { Ticket } from "@/types/ticket";
+import { Ticket, TicketPagination } from "@/types/ticket";
 import { useTickets } from "@/hooks/useTickets";
 import { useTicketById } from "@/hooks/useTicketById";
 import { toInputTime } from "@/lib/utils";
@@ -23,7 +23,11 @@ export type FieldValue = string | number | boolean | null;
 
 export interface TicketContextState {
   tickets: Ticket[];
+  ticketsPagination: TicketPagination;
+  ticketPage: number;
+  setTicketPage: (page: number) => void;
   isLoadingTickets: boolean;
+  isFetchingTickets: boolean;
 
   selectedTicketId: Ticket | null;
   setSelectedTicketId: (ticket: Ticket | null) => void;
@@ -55,18 +59,42 @@ const DEFAULT_TICKET_FORM: EditableTicketData = {
   scheduled_time: "",
 };
 
+const EMPTY_TICKET_PAGINATION: TicketPagination = {
+  page: 1,
+  pageSize: 20,
+  pageCount: 1,
+  total: 0,
+};
+
 export function TicketProvider({ children }: { children: ReactNode }) {
   const [selectedTicketId, setSelectedTicketId] = useState<Ticket | null>(null);
   const [formData, setFormData] = useState<EditableTicketData>(DEFAULT_TICKET_FORM);
   const [notification, setNotification] = useState<string | null>(null);
   const [isUpdatingTicket, setIsUpdatingTicket] = useState<boolean>(false);
   const [isCreatingTicket, setIsCreatingTicket] = useState<boolean>(false);
+  const [ticketPage, setTicketPage] = useState(1);
 
   const {
-    data: tickets = [],
+    data: ticketsResponse,
     isLoading: isLoadingTickets,
+    isFetching: isFetchingTickets,
     refetch: refetchTickets,
-  } = useTickets(true);
+  } = useTickets(ticketPage, true);
+
+  const tickets = ticketsResponse?.data ?? [];
+  const ticketsPagination = ticketsResponse?.meta.pagination ?? {
+    ...EMPTY_TICKET_PAGINATION,
+    page: ticketPage,
+  };
+
+  useEffect(() => {
+    if (
+      ticketsPagination.pageCount > 0 &&
+      ticketPage > ticketsPagination.pageCount
+    ) {
+      setTicketPage(ticketsPagination.pageCount);
+    }
+  }, [ticketPage, ticketsPagination.pageCount]);
 
   const { data: selectedTicket, isLoading: isLoadingDetail } = useTicketById(
     selectedTicketId?.documentId ?? "",
@@ -156,7 +184,11 @@ export function TicketProvider({ children }: { children: ReactNode }) {
     <TicketContext.Provider
       value={{
         tickets,
+        ticketsPagination,
+        ticketPage,
+        setTicketPage,
         isLoadingTickets,
+        isFetchingTickets,
         selectedTicketId,
         isCreatingTicket,
         isUpdatingTicket,

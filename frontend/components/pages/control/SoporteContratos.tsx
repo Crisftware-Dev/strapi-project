@@ -1,13 +1,25 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SupportI } from "@/components/icons/Icons";
+import { SupportI, UserI } from "@/components/icons/Icons";
 import { TicketProvider, useTicketContext } from "@/contexts/ticket-context";
 import ModalGeneral from "@/components/ui/ModalGeneral";
 import SearchClient from "@/components/ui/search-client";
+import {
+  CompactTable,
+  Headers,
+  PaymentRow,
+} from "@/components/ui/compact-table";
 import { useUsers } from "@/hooks/useUsers";
 import { useTypeSupports } from "@/hooks/useTypeSupports";
-import { toInputTime } from "@/lib/utils";
+import {
+  buildPageList,
+  cn,
+  formatFullName,
+  formatTicketDate,
+  formatTicketNumber,
+  toInputTime,
+} from "@/lib/utils";
 import type { Ticket } from "@/types/ticket";
 import { Button } from "@/components/ui/button";
 import { useTicketById } from "@/hooks/useTicketById";
@@ -20,61 +32,20 @@ const AREAS_SOPORTE = [
   "Administración",
 ] as const;
 
-const PRIORIDAD_COLOR: Record<string, string> = {
-  LOW: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-800",
-  MEDIUM:
-    "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800",
-  HIGH: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border border-red-200 dark:border-red-800",
-  "VERY HIGH":
-    "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 border border-purple-200 dark:border-purple-800",
-  Alta: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  Media:
-    "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
-  Baja: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-};
+const PILL_BASE =
+  "shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border";
 
-const PRIORIDAD_LABEL: Record<string, string> = {
-  LOW: "Baja",
-  MEDIUM: "Media",
-  HIGH: "Alta",
-  "VERY HIGH": "Muy Alta",
-  Alta: "Alta",
-  Media: "Media",
-  Baja: "Baja",
-};
-
-const ESTADO_COLOR: Record<string, string> = {
-  PENDIENTE:
-    "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-200 dark:border-blue-800",
-  AGENDADO:
-    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800",
-  "RE-AGENDADO":
-    "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border border-orange-200 dark:border-orange-800",
-  RESUELTO:
-    "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800",
-  RECHAZADO:
-    "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border border-rose-200 dark:border-rose-800",
-  Abierto: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-  "En proceso":
-    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
-  Cerrado: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
-};
-
-const ESTADO_LABEL: Record<string, string> = {
-  PENDIENTE: "Pendiente",
-  AGENDADO: "Agendado",
-  "RE-AGENDADO": "Re-agendado",
-  RESUELTO: "Resuelto",
-  RECHAZADO: "Rechazado",
-  Abierto: "Abierto",
-  "En proceso": "En proceso",
-  Cerrado: "Cerrado",
-};
+const DEFAULT_PILL =
+  "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-900/40 dark:text-slate-400 dark:border-slate-800";
 
 function SoporteContratosContent() {
   const {
     tickets,
+    ticketsPagination,
+    ticketPage,
+    setTicketPage,
     isLoadingTickets,
+    isFetchingTickets,
     resetFormData,
     isCreatingTicket,
     notification,
@@ -133,7 +104,7 @@ function SoporteContratosContent() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-4 space-y-5">
+    <div className="w-full mx-auto p-4 space-y-5">
       {notification && (
         <div className="px-4 py-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-xs font-medium text-purple-700 dark:text-purple-300 flex justify-between items-center transition-all relative z-1000">
           <span>{notification}</span>
@@ -215,80 +186,179 @@ function SoporteContratosContent() {
       <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
         <div className="px-4 py-2.5 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
           <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-            Tickets registrados ({tickets.length})
+            Tickets registrados ({ticketsPagination.total})
           </span>
-          {isLoadingTickets && (
+          {isFetchingTickets ? (
             <span className="text-[11px] text-purple-600 dark:text-purple-400 animate-pulse">
-              Cargando...
+              Actualizando...
+            </span>
+          ) : (
+            <span className="text-[11px] text-gray-400 dark:text-gray-500">
+              Página {ticketsPagination.page} de {ticketsPagination.pageCount}
             </span>
           )}
         </div>
 
-        {tickets.length === 0 ? (
-          <div className="p-8 text-center text-xs text-gray-500 dark:text-gray-400">
-            No hay tickets registrados en este momento. Haz clic en{" "}
-            <strong className="text-purple-600 dark:text-purple-400">
-              + Nuevo ticket
-            </strong>{" "}
-            para registrar uno.
+        {isLoadingTickets ? (
+          <div className="flex flex-col items-center justify-center p-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-4">
+              Cargando tickets...
+            </p>
+          </div>
+        ) : tickets.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-12 text-center">
+            <div className="w-12 h-12 rounded-full bg-indigo-50/50 dark:bg-indigo-950/30 flex items-center justify-center mb-3">
+              <UserI className="w-6 h-6 text-indigo-400 opacity-60" />
+            </div>
+            <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+              No hay tickets registrados
+            </p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+              Haz clic en{" "}
+              <strong className="text-purple-600 dark:text-purple-400">
+                + Nuevo ticket
+              </strong>{" "}
+              para registrar uno.
+            </p>
           </div>
         ) : (
-          <ul className="divide-y divide-gray-50 dark:divide-gray-800">
-            {tickets.map((t: Ticket) => {
-              const ticketId = t.nro_ticket
-                ? `TKT-${String(t.nro_ticket).padStart(4, "0")}`
-                : t.documentId
-                  ? `TKT-${t.documentId.slice(0, 6)}`
-                  : "TKT";
-              const priorityKey = t.priority || "MEDIUM";
-              const statusKey = t.ticket_status || "PENDIENTE";
-              const displayDate = t.scheduled_date
-                ? String(t.scheduled_date).split("T")[0]
-                : t.createdAt
-                  ? new Date(t.createdAt).toLocaleDateString()
-                  : "Sin fecha";
+          <>
+            <div className="overflow-x-auto">
+              <CompactTable
+                gridCols="88px minmax(220px,1.6fr) minmax(110px,0.8fr) minmax(150px,1.1fr) minmax(120px,0.9fr) minmax(160px,1.1fr) minmax(120px,0.9fr) 110px 100px 76px"
+                className="min-w-313.5"
+              >
+                <Headers
+                  headers={[
+                    "# Ticket",
+                    "Nombres, apellidos y contrato",
+                    "Ciudad del cliente",
+                    "Tipo de soporte",
+                    "Escalado a",
+                    "Asignado a",
+                    "Día de creación",
+                    "Estado",
+                    "Prioridad",
+                    "Acción",
+                  ]}
+                />
+                {tickets.map((t: Ticket) => {
+                  const client = t.cliente ?? t.client;
+                  const priorityKey = t.priority || "MEDIUM";
+                  const statusKey = t.ticket_status || "PENDIENTE";
 
-              return (
-                <li
-                  key={t.documentId || t.nro_ticket}
-                  className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
+                  return (
+                    <PaymentRow
+                      key={t.documentId || t.nro_ticket}
+                      className="min-h-13"
+                      cells={[
+                        <span className="text-[11px] font-mono text-purple-600 dark:text-purple-400">
+                          {formatTicketNumber(t)}
+                        </span>,
+                        <div className="flex w-full flex-col items-start gap-0.5 px-2 text-left">
+                          <span className="max-w-full truncate text-xs font-medium text-gray-800 dark:text-gray-200">
+                            {formatFullName(
+                              client?.nombres,
+                              client?.apellidos,
+                            ) || "Sin cliente"}
+                          </span>
+                          {client?.contrato ? (
+                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                              Contrato {client.contrato}
+                            </span>
+                          ) : null}
+                        </div>,
+                        <span className="text-[11px] text-gray-600 dark:text-gray-300">
+                          {client?.ciudad || "—"}
+                        </span>,
+                        <span className="text-[11px] text-gray-600 dark:text-gray-300">
+                          {t.type_support?.name_support || "—"}
+                        </span>,
+                        <span className="text-[11px] text-gray-600 dark:text-gray-300">
+                          {t.scaled_to || "—"}
+                        </span>,
+                        <span className="text-[11px] text-gray-600 dark:text-gray-300">
+                          {formatFullName(
+                            t.assigned_to?.fullname,
+                            t.assigned_to?.lastname,
+                          ) || "Sin asignar"}
+                        </span>,
+                        <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                          {formatTicketDate(t.createdAt)}
+                        </span>,
+                        <span className={cn(PILL_BASE, DEFAULT_PILL)}>
+                          {statusKey}
+                        </span>,
+                        <span className={cn(PILL_BASE, DEFAULT_PILL)}>
+                          {priorityKey}
+                        </span>,
+                        <Button
+                          variant="outline"
+                          onClick={() => handleEdit(t.documentId)}
+                          className="h-7 px-2 text-[10px] border-indigo-200 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-400 dark:hover:bg-indigo-900/40"
+                        >
+                          Editar
+                        </Button>,
+                      ]}
+                    />
+                  );
+                })}
+              </CompactTable>
+            </div>
+
+            {ticketsPagination.pageCount > 1 && (
+              <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-indigo-50 dark:border-indigo-900/20 bg-indigo-50/10 p-3">
+                <Button
+                  variant="outline"
+                  className="h-8 border-indigo-200 px-3 text-xs text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
+                  disabled={ticketPage <= 1 || isFetchingTickets}
+                  onClick={() => setTicketPage(ticketPage - 1)}
                 >
-                  <span className="text-[11px] font-mono text-purple-600 dark:text-purple-400 w-20 shrink-0">
-                    {ticketId}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs text-gray-800 dark:text-gray-200 font-medium truncate">
-                      {t.ticket_detail || t.subject || "Sin asunto"}
-                    </p>
-                    {t.description && (
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                        {t.description}
-                      </p>
-                    )}
-                  </div>
-                  <span
-                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium ${PRIORIDAD_COLOR[priorityKey] || PRIORIDAD_COLOR.MEDIUM}`}
-                  >
-                    {PRIORIDAD_LABEL[priorityKey] || priorityKey}
-                  </span>
-                  <span
-                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium ${ESTADO_COLOR[statusKey] || ESTADO_COLOR.PENDIENTE}`}
-                  >
-                    {ESTADO_LABEL[statusKey] || statusKey}
-                  </span>
-                  <span className="shrink-0 text-[11px] text-gray-400">
-                    {displayDate}
-                  </span>
-                  <Button
-                    onClick={() => handleEdit(t.documentId)}
-                    className={"text-[11px] font-mono  w-20 shrink-0"}
-                  >
-                    Editar
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+                  Anterior
+                </Button>
+
+                {buildPageList(ticketPage, ticketsPagination.pageCount).map(
+                  (p, idx) =>
+                    p === "..." ? (
+                      <span
+                        key={`dots-${idx}`}
+                        className="select-none px-2 text-xs text-gray-400 dark:text-gray-500"
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={p}
+                        type="button"
+                        disabled={isFetchingTickets}
+                        onClick={() => setTicketPage(p)}
+                        className={cn(
+                          "h-8 min-w-8 rounded-md px-2 text-xs font-medium transition-colors",
+                          p === ticketPage
+                            ? "bg-indigo-600 text-white shadow-sm"
+                            : "border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-gray-950 dark:text-indigo-400 dark:hover:bg-indigo-900/50",
+                        )}
+                      >
+                        {p}
+                      </button>
+                    ),
+                )}
+
+                <Button
+                  variant="outline"
+                  className="h-8 border-indigo-200 px-3 text-xs text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
+                  disabled={
+                    ticketPage >= ticketsPagination.pageCount ||
+                    isFetchingTickets
+                  }
+                  onClick={() => setTicketPage(ticketPage + 1)}
+                >
+                  Siguiente
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -319,6 +389,62 @@ interface TicketOpenProps {
   validator: boolean;
   ticketId?: string;
   openTicket: boolean;
+}
+
+function FormField({
+  label,
+  htmlFor,
+  colSpan2,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  colSpan2?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`${colSpan2 ? "sm:col-span-2 " : ""}flex flex-col gap-1.5`}>
+      <label
+        htmlFor={htmlFor}
+        className="text-xs font-semibold text-gray-700 dark:text-gray-300"
+      >
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function FormSelect({
+  id,
+  label,
+  value,
+  onChange,
+  disabled,
+  colSpan2,
+  children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+  colSpan2?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <FormField htmlFor={id} label={label} colSpan2={colSpan2}>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        className={inputCls}
+      >
+        {children}
+      </select>
+    </FormField>
+  );
 }
 
 export function TicketOpen({
@@ -495,7 +621,6 @@ export function TicketOpen({
                 ))}
               </div>
             )}
-
             {!hasClient && !openTicket && (
               <p className="text-[11px] text-amber-600 dark:text-amber-400">
                 Seleccione un cliente para habilitar el formulario.
@@ -507,14 +632,7 @@ export function TicketOpen({
             disabled={!hasClient}
             className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 border-0 p-0 m-0 min-w-0 disabled:opacity-60"
           >
-            <div className="sm:col-span-2 flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-ticket-detail"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Asunto / Detalle del ticket{" "}
-                <span className="text-red-500">*</span>
-              </label>
+            <FormField htmlFor="soporte-ticket-detail" label="Asunto / Detalle del ticket *" colSpan2>
               <input
                 id="soporte-ticket-detail"
                 type="text"
@@ -524,107 +642,63 @@ export function TicketOpen({
                 placeholder="Ej: Pérdida intermitente de conectividad"
                 className={inputCls}
               />
-            </div>
+            </FormField>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-tipo-soporte"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Tipo de soporte
-              </label>
-              <select
-                id="soporte-tipo-soporte"
-                value={formData.type_support?.documentId ?? ""}
-                onChange={(e) => handleTypeSupportChange(e.target.value)}
-                className={inputCls}
-              >
-                <option value="">Seleccione...</option>
-                {typeSupports.map((type) => (
-                  <option
-                    key={type.documentId ?? type.slug}
-                    value={type.documentId ?? ""}
-                  >
-                    {type.name_support}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FormSelect
+              id="soporte-tipo-soporte"
+              label="Tipo de soporte"
+              value={formData.type_support?.documentId ?? ""}
+              onChange={handleTypeSupportChange}
+            >
+              <option value="">Seleccione...</option>
+              {typeSupports.map((type) => (
+                <option key={type.documentId ?? type.slug} value={type.documentId ?? ""}>
+                  {type.name_support}
+                </option>
+              ))}
+            </FormSelect>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-motivo"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Motivo
-              </label>
-              <select
-                id="soporte-motivo"
-                value={formData.support_reason?.documentId ?? ""}
-                onChange={(e) => handleSupportReasonChange(e.target.value)}
-                disabled={!formData.type_support}
-                className={inputCls}
-              >
-                <option value="">Seleccione...</option>
-                {supportReasons.map((reason) => (
-                  <option
-                    key={reason.documentId ?? reason.slug}
-                    value={reason.documentId ?? ""}
-                  >
-                    {reason.reason_name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FormSelect
+              id="soporte-motivo"
+              label="Motivo"
+              value={formData.support_reason?.documentId ?? ""}
+              onChange={handleSupportReasonChange}
+              disabled={!formData.type_support}
+            >
+              <option value="">Seleccione...</option>
+              {supportReasons.map((reason) => (
+                <option key={reason.documentId ?? reason.slug} value={reason.documentId ?? ""}>
+                  {reason.reason_name}
+                </option>
+              ))}
+            </FormSelect>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-prioridad"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Prioridad
-              </label>
-              <select
-                id="soporte-prioridad"
-                value={formData.priority || "MEDIUM"}
-                onChange={(e) => handleField("priority", e.target.value)}
-                className={inputCls}
-              >
-                <option value="LOW">Baja (LOW)</option>
-                <option value="MEDIUM">Media (MEDIUM)</option>
-                <option value="HIGH">Alta (HIGH)</option>
-                <option value="VERY HIGH">Muy Alta (VERY HIGH)</option>
-              </select>
-            </div>
+            <FormSelect
+              id="soporte-prioridad"
+              label="Prioridad"
+              value={formData.priority || "MEDIUM"}
+              onChange={(v) => handleField("priority", v)}
+            >
+              <option value="LOW">Baja (LOW)</option>
+              <option value="MEDIUM">Media (MEDIUM)</option>
+              <option value="HIGH">Alta (HIGH)</option>
+              <option value="VERY HIGH">Muy Alta (VERY HIGH)</option>
+            </FormSelect>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-estado"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Estado inicial
-              </label>
-              <select
-                id="soporte-estado"
-                value={formData.ticket_status || "PENDIENTE"}
-                onChange={(e) => handleField("ticket_status", e.target.value)}
-                className={inputCls}
-              >
-                <option value="PENDIENTE">Pendiente</option>
-                <option value="AGENDADO">Agendado</option>
-                <option value="RE-AGENDADO">Re-agendado</option>
-                <option value="RESUELTO">Resuelto</option>
-                <option value="RECHAZADO">Rechazado</option>
-              </select>
-            </div>
+            <FormSelect
+              id="soporte-estado"
+              label="Estado inicial"
+              value={formData.ticket_status || "PENDIENTE"}
+              onChange={(v) => handleField("ticket_status", v)}
+            >
+              <option value="PENDIENTE">Pendiente</option>
+              <option value="AGENDADO">Agendado</option>
+              <option value="RE-AGENDADO">Re-agendado</option>
+              <option value="RESUELTO">Resuelto</option>
+              <option value="RECHAZADO">Rechazado</option>
+            </FormSelect>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-asignado"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Asignado a
-              </label>
+            <FormField htmlFor="soporte-asignado" label="Asignado a">
               <select
                 id="soporte-asignado"
                 value={formData.assigned_to?.documentId ?? ""}
@@ -654,37 +728,21 @@ export function TicketOpen({
                     : "Error al cargar los usuarios."}
                 </p>
               )}
-            </div>
+            </FormField>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-escalado"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Escalado a / Área
-              </label>
-              <select
-                id="soporte-escalado"
-                value={formData.scaled_to || ""}
-                onChange={(e) => handleField("scaled_to", e.target.value)}
-                className={inputCls}
-              >
-                <option value="">Seleccione...</option>
-                {AREAS_SOPORTE.map((area) => (
-                  <option key={area} value={area}>
-                    {area}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FormSelect
+              id="soporte-escalado"
+              label="Escalado a / Área"
+              value={formData.scaled_to || ""}
+              onChange={(v) => handleField("scaled_to", v)}
+            >
+              <option value="">Seleccione...</option>
+              {AREAS_SOPORTE.map((area) => (
+                <option key={area} value={area}>{area}</option>
+              ))}
+            </FormSelect>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-fecha"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Fecha programada
-              </label>
+            <FormField htmlFor="soporte-fecha" label="Fecha programada">
               <input
                 id="soporte-fecha"
                 type="date"
@@ -696,15 +754,9 @@ export function TicketOpen({
                 onChange={(e) => handleField("scheduled_date", e.target.value)}
                 className={inputCls}
               />
-            </div>
+            </FormField>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-hora"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Hora programada
-              </label>
+            <FormField htmlFor="soporte-hora" label="Hora programada">
               <input
                 id="soporte-hora"
                 type="time"
@@ -712,15 +764,9 @@ export function TicketOpen({
                 onChange={(e) => handleField("scheduled_time", e.target.value)}
                 className={inputCls}
               />
-            </div>
+            </FormField>
 
-            <div className="sm:col-span-2 flex flex-col gap-1.5">
-              <label
-                htmlFor="soporte-descripcion"
-                className="text-xs font-semibold text-gray-700 dark:text-gray-300"
-              >
-                Descripción detallada
-              </label>
+            <FormField htmlFor="soporte-descripcion" label="Descripción detallada" colSpan2>
               <textarea
                 id="soporte-descripcion"
                 rows={4}
@@ -729,7 +775,7 @@ export function TicketOpen({
                 placeholder="Detalla la incidencia técnica, pruebas realizadas o notas del caso..."
                 className={`${inputCls} resize-none`}
               />
-            </div>
+            </FormField>
           </fieldset>
         </div>
       </form>
