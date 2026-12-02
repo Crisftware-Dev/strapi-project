@@ -69,13 +69,13 @@ Este documento consolida las tareas clave de optimización, SEO, rendimiento, ge
   - [ ✔️ ] Agregar una relación `Many-to-One` de `Ticket` hacia `Cliente` (un cliente puede tener muchos tickets).
   - [ ✔️ ] Configurar permisos de la API en Strapi Admin (`find`, `findOne`, `create`, `update`) para el rol autenticado.
 
-- [ ] **5.2 Frontend — Conectar con Strapi**
+- [ ✔️ ] **5.2 Frontend — Conectar con Strapi**
   - [ ✔️ ] Crear el hook `useTickets(clienteDocumentId: string)` en `hooks/useTickets.ts` que llame a `GET /api/tickets?filters[cliente][documentId][$eq]=...`.
   - [ ✔️ ] Crear la Server Action `createTicketAction(data)` en `actions/mutations.ts` que llame a `POST /api/tickets`.
-  - [ ] En `SoporteContratos.tsx`, reemplazar `MOCK_TICKETS` por los datos del hook `useTickets`.
-  - [ ] Conectar `handleSubmit` con `createTicketAction` para que el formulario realmente guarde el ticket en Strapi.
-  - [ ] Calcular las métricas (Abiertos / En proceso / Cerrados) dinámicamente desde los datos reales del hook.
-  - [ ] Asociar automáticamente el ticket al `selectedClientId` del contexto `ClientContext`.
+  - [ ✔️ ] En `SoporteContratos.tsx`, reemplazar `MOCK_TICKETS` por los datos del hook `useTickets`.
+  - [ ✔️ ] Conectar `handleSubmit` con `createTicketAction` para que el formulario realmente guarde el ticket en Strapi.
+  - [ ✔️ ] Calcular las métricas (Abiertos / En proceso / Cerrados) dinámicamente desde los datos reales del hook.
+  - [ ✔️ ] Asociar automáticamente el ticket al `selectedClientId` del contexto `ClientContext`.
 
 ---
 
@@ -83,22 +83,22 @@ Este documento consolida las tareas clave de optimización, SEO, rendimiento, ge
 
 > **Estado actual:** Las tablas de Pagos Pendientes y Pagos Realizados existen con estructura pero todas las celdas están vacías. No hay entidad en Strapi.
 
-- [ ] **6.1 Backend — Content-Type `Pago` en Strapi**
-  - [ ] Crear la entidad `Pago` con campos: `obligacion` (string), `total` (decimal), `pagado` (decimal), `saldo` (decimal), `referencia` (string), `numeroFactura` (string), `fechaEmision` (date), `fechaPago` (date), `fechaDeposito` (date), `formaPago` (enum: Efectivo/Transferencia/Débito), `descuentos` (decimal), `documento` (string), `usuario` (string), `estado` (enum: Pendiente/Pagado/Diferido).
-  - [ ] Agregar relación `Many-to-One` de `Pago` hacia `Cliente`.
-  - [ ] Configurar permisos de la API en Strapi Admin.
+- [ ✔️ ] **6.1 Backend — Content-Type `Pago` en Strapi**
+  - [ ✔️ ] Crear la entidad `Pago` con campos: `obligacion` (string), `total` (decimal), `pagado` (decimal), `saldo` (decimal), `referencia` (string), `numeroFactura` (string), `fechaEmision` (date), `fechaPago` (date), `fechaDeposito` (date), `formaPago` (enum: Efectivo/Transferencia/Débito), `descuentos` (decimal), `documento` (string), `usuario` (string), `estado` (enum: Pendiente/Pagado/Diferido).
+  - [ ✔️ ] Agregar relación `Many-to-One` de `Pago` hacia `Cliente`.
+  - [ ✔️ ] Configurar permisos de la API en Strapi Admin.
 
-- [ ] **6.2 Frontend — Pagos Pendientes (`RenderPaymentsOuts.tsx`)**
-  - [ ] Crear el hook `usePagosPendientes(clienteDocumentId: string)` que llame a `GET /api/pagos?filters[cliente][documentId][$eq]=...&filters[estado][$eq]=Pendiente`.
-  - [ ] Poblar la tabla con los datos reales (actualmente todas las celdas son `""`).
-  - [ ] Implementar un modal/formulario para **registrar un nuevo pago** (botón "Cobrar").
-  - [ ] Crear la Server Action `createPagoAction(data)` en `actions/mutations.ts`.
+- [ ✔️ ] **6.2 Frontend — Pagos Pendientes (`RenderPaymentsOuts.tsx`)**
+  - [ ✔️ ] Crear el hook `usePagosPendientes(clienteDocumentId: string)` que llame a `GET /api/pagos?filters[cliente][documentId][$eq]=...&filters[estado][$eq]=Pendiente`.
+  - [ ✔️ ] Poblar la tabla con los datos reales (actualmente todas las celdas son `""`).
+  - [ ✔️ ] Implementar un modal/formulario para **registrar un nuevo pago** (botón "Cobrar").
+  - [ ✔️ ] Crear la Server Action `createPagoAction(data)` en `actions/mutations.ts`.
   - [ ] Implementar las acciones del menú desplegable: **Cobrar**, **Detalles**, **Diferir**, **Descuentos**, **Eliminar**.
 
-- [ ] **6.3 Frontend — Pagos Realizados (`RenderPaymetsHistory.tsx`)**
-  - [ ] Crear el hook `usePagosRealizados(clienteDocumentId: string)` que llame a `GET /api/pagos?filters[estado][$eq]=Pagado`.
-  - [ ] Poblar la tabla con los datos reales.
-  - [ ] Implementar las acciones del menú: **Eliminar**, **Detalles**, **Imprimir**, **Descargar RIDE**, **Descargar XML**.
+- [ ✔️ ] **6.3 Frontend — Pagos Realizados (`RenderPaymetsHistory.tsx`)**
+  - [ ✔️ ] Crear el hook `usePagosRealizados(clienteDocumentId: string)` que llame a `GET /api/pagos?filters[estado][$eq]=Pagado`.
+  - [ ✔️ ] Poblar la tabla con los datos reales.
+  - [ ✔️ ] Implementar las acciones del menú: **Eliminar**, **Detalles**, **Imprimir**, **Descargar RIDE**, **Descargar XML**.
 
 ---
 
