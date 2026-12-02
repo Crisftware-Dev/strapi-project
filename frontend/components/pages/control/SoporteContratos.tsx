@@ -475,6 +475,7 @@ export function TicketOpen({
   const { data: typeSupports = [] } = useTypeSupports(isOpen);
   const { data: ticket } = useTicketById(ticketId || "");
   const hydratedTicketIdRef = useRef<string | null>(null);
+  const reconciledTicketIdRef = useRef<string | null>(null);
   const wasModalOpenRef = useRef(false);
 
   useEffect(() => {
@@ -485,6 +486,7 @@ export function TicketOpen({
   useEffect(() => {
     if (!openTicket || !ticketId) {
       hydratedTicketIdRef.current = null;
+      reconciledTicketIdRef.current = null;
       return;
     }
 
@@ -500,9 +502,54 @@ export function TicketOpen({
     hydratedTicketIdRef.current = ticketId;
   }, [openTicket, ticketId, ticket, resetFormData]);
 
+  useEffect(() => {
+    if (
+      !openTicket ||
+      !ticketId ||
+      !ticket ||
+      ticket.documentId !== ticketId ||
+      typeSupports.length === 0 ||
+      reconciledTicketIdRef.current === ticketId
+    ) {
+      return;
+    }
+
+    const typeDocumentId = ticket.type_support?.documentId;
+    if (!typeDocumentId) return;
+
+    const canonicalTypeSupport = typeSupports.find(
+      (typeSupport) => typeSupport.documentId === typeDocumentId,
+    );
+    if (!canonicalTypeSupport) return;
+
+    const reasonDocumentId = ticket.support_reason?.documentId;
+    const canonicalSupportReason = reasonDocumentId
+      ? canonicalTypeSupport.support_reasons.find(
+          (reason) => reason.documentId === reasonDocumentId,
+        )
+      : undefined;
+
+    setFormData((prev) => ({
+      ...prev,
+      type_support: canonicalTypeSupport,
+      support_reason: canonicalSupportReason ?? prev.support_reason,
+    }));
+    reconciledTicketIdRef.current = ticketId;
+  }, [openTicket, ticketId, ticket, typeSupports, setFormData]);
+
   const selectedClient = formData.cliente ?? formData.client;
   const hasClient = Boolean(selectedClient);
-  const supportReasons = formData.type_support?.support_reasons ?? [];
+  const selectedTypeDocumentId =
+    formData.type_support?.documentId ?? ticket?.type_support?.documentId;
+  const selectedTypeSupport =
+    (selectedTypeDocumentId
+      ? typeSupports.find(
+          (typeSupport) => typeSupport.documentId === selectedTypeDocumentId,
+        )
+      : undefined) ??
+    formData.type_support ??
+    ticket?.type_support;
+  const supportReasons = selectedTypeSupport?.support_reasons ?? [];
 
   const handleTypeSupportChange = (documentId: string) => {
     const typeSupport = typeSupports.find((t) => t.documentId === documentId);
@@ -560,7 +607,7 @@ export function TicketOpen({
       return;
     }
 
-    if (openTicket) {
+    if (openTicket) {      
       const success = await handleUpdateTicket(ticketId || "", formData);
       if (success) {
         onClose();
@@ -632,7 +679,11 @@ export function TicketOpen({
             disabled={!hasClient}
             className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 border-0 p-0 m-0 min-w-0 disabled:opacity-60"
           >
-            <FormField htmlFor="soporte-ticket-detail" label="Asunto / Detalle del ticket *" colSpan2>
+            <FormField
+              htmlFor="soporte-ticket-detail"
+              label="Asunto / Detalle del ticket *"
+              colSpan2
+            >
               <input
                 id="soporte-ticket-detail"
                 type="text"
@@ -647,12 +698,15 @@ export function TicketOpen({
             <FormSelect
               id="soporte-tipo-soporte"
               label="Tipo de soporte"
-              value={formData.type_support?.documentId ?? ""}
+              value={formData.type_support?.documentId ?? ticket?.type_support?.documentId ?? ""}
               onChange={handleTypeSupportChange}
             >
               <option value="">Seleccione...</option>
               {typeSupports.map((type) => (
-                <option key={type.documentId ?? type.slug} value={type.documentId ?? ""}>
+                <option
+                  key={type.documentId ?? type.slug}
+                  value={type.documentId ?? ""}
+                >
                   {type.name_support}
                 </option>
               ))}
@@ -661,13 +715,16 @@ export function TicketOpen({
             <FormSelect
               id="soporte-motivo"
               label="Motivo"
-              value={formData.support_reason?.documentId ?? ""}
+              value={formData.support_reason?.documentId ?? ticket?.support_reason?.documentId ?? ""}
               onChange={handleSupportReasonChange}
               disabled={!formData.type_support}
             >
               <option value="">Seleccione...</option>
               {supportReasons.map((reason) => (
-                <option key={reason.documentId ?? reason.slug} value={reason.documentId ?? ""}>
+                <option
+                  key={reason.documentId ?? reason.slug}
+                  value={reason.documentId ?? ""}
+                >
                   {reason.reason_name}
                 </option>
               ))}
@@ -688,7 +745,7 @@ export function TicketOpen({
             <FormSelect
               id="soporte-estado"
               label="Estado inicial"
-              value={formData.ticket_status || "PENDIENTE"}
+              value={formData.ticket_status || ticket?.ticket_status || "AGENDADO"}
               onChange={(v) => handleField("ticket_status", v)}
             >
               <option value="PENDIENTE">Pendiente</option>
@@ -701,7 +758,9 @@ export function TicketOpen({
             <FormField htmlFor="soporte-asignado" label="Asignado a">
               <select
                 id="soporte-asignado"
-                value={formData.assigned_to?.documentId ?? ""}
+                value={
+                  formData.assigned_to?.documentId ?? ticket?.assigned_to?.documentId ?? ""
+                }
                 onChange={(e) => handleAssignedToChange(e.target.value)}
                 disabled={isFetchingUsers || isUsersError}
                 className={inputCls}
@@ -733,12 +792,14 @@ export function TicketOpen({
             <FormSelect
               id="soporte-escalado"
               label="Escalado a / Área"
-              value={formData.scaled_to || ""}
+              value={formData.scaled_to || ticket?.scaled_to || ""}
               onChange={(v) => handleField("scaled_to", v)}
             >
               <option value="">Seleccione...</option>
               {AREAS_SOPORTE.map((area) => (
-                <option key={area} value={area}>{area}</option>
+                <option key={area} value={area}>
+                  {area}
+                </option>
               ))}
             </FormSelect>
 
@@ -766,11 +827,15 @@ export function TicketOpen({
               />
             </FormField>
 
-            <FormField htmlFor="soporte-descripcion" label="Descripción detallada" colSpan2>
+            <FormField
+              htmlFor="soporte-descripcion"
+              label="Descripción detallada"
+              colSpan2
+            >
               <textarea
                 id="soporte-descripcion"
                 rows={4}
-                value={formData.description || ""}
+                value={formData.description || ticket?.description}
                 onChange={(e) => handleField("description", e.target.value)}
                 placeholder="Detalla la incidencia técnica, pruebas realizadas o notas del caso..."
                 className={`${inputCls} resize-none`}

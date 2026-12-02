@@ -36,7 +36,6 @@ export interface Ticket {
   ticket_detail: string;
   priority: string;
   ticket_status: string;
-  subject?: string;
   scheduled_date?: Date | string;
   scheduled_time?: string;
   ticket_closure?: Date | string;
