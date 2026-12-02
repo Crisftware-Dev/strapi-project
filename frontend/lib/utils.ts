@@ -80,6 +80,16 @@ export function toInputTime(value?: string | null): string {
   return match ? `${match[1]}:${match[2]}` : "";
 }
 
+const TICKET_WRITABLE_FIELDS = [
+  "nro_ticket",
+  "description",
+  "ticket_detail",
+  "priority",
+  "ticket_status",
+  "ticket_closure",
+  "scaled_to",
+] as const;
+
 export function sanitizeTicketPayload(data: Partial<Ticket>) {
   const {
     cliente,
@@ -89,37 +99,43 @@ export function sanitizeTicketPayload(data: Partial<Ticket>) {
     support_reason,
     scheduled_time,
     scheduled_date,
-    ...rest
   } = data;
 
-  const payload: Record<string, unknown> = { ...rest };
+  const has = (key: keyof Ticket) =>
+    Object.prototype.hasOwnProperty.call(data, key);
 
-  const clienteRef = cliente ?? client;
-  if (clienteRef?.documentId) {
-    payload.cliente = clienteRef.documentId;
+  const payload: Record<string, unknown> = {};
+
+  for (const field of TICKET_WRITABLE_FIELDS) {
+    if (has(field) && data[field] !== undefined) {
+      payload[field] = data[field];
+    }
   }
 
-  if (assigned_to?.documentId) {
-    payload.assigned_to = assigned_to.documentId;
+  if (has("cliente") || has("client")) {
+    payload.cliente = (cliente ?? client)?.documentId ?? null;
   }
 
-  if (type_support?.documentId) {
-    payload.type_support = type_support.documentId;
+  if (has("assigned_to")) {
+    payload.assigned_to = assigned_to?.documentId ?? null;
   }
 
-  if (support_reason?.documentId) {
-    payload.support_reason = support_reason.documentId;
+  if (has("type_support")) {
+    payload.type_support = type_support?.documentId ?? null;
   }
 
-  const time = toStrapiTime(scheduled_time);
-  if (time) {
-    payload.scheduled_time = time;
+  if (has("support_reason")) {
+    payload.support_reason = support_reason?.documentId ?? null;
   }
 
-  const date =
-    typeof scheduled_date === "string" ? scheduled_date.split("T")[0] : "";
-  if (date) {
-    payload.scheduled_date = date;
+  if (has("scheduled_time")) {
+    payload.scheduled_time = toStrapiTime(scheduled_time);
+  }
+
+  if (has("scheduled_date")) {
+    const date =
+      typeof scheduled_date === "string" ? scheduled_date.split("T")[0] : "";
+    payload.scheduled_date = date || null;
   }
 
   return payload;
