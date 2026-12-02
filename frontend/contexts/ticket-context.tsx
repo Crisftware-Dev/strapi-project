@@ -5,14 +5,12 @@ import {
   useContext,
   useState,
   useCallback,
-  useMemo,
   useEffect,
   ReactNode,
 } from "react";
 import { createTicketAction, updateTicketAction } from "@/actions/mutations";
 import { Ticket, TicketPagination } from "@/types/ticket";
 import { useTickets } from "@/hooks/useTickets";
-import { useTicketById } from "@/hooks/useTicketById";
 import { toInputTime } from "@/lib/utils";
 
 export type EditableTicketData = Partial<
@@ -29,10 +27,7 @@ export interface TicketContextState {
   isLoadingTickets: boolean;
   isFetchingTickets: boolean;
 
-  selectedTicketId: Ticket | null;
-  setSelectedTicketId: (ticket: Ticket | null) => void;
   isUpdatingTicket: boolean;
-  canEdit: boolean;
   handleUpdateTicket: (documentId: string, data: EditableTicketData) => Promise<boolean>;
   
   formData: EditableTicketData;
@@ -67,7 +62,6 @@ const EMPTY_TICKET_PAGINATION: TicketPagination = {
 };
 
 export function TicketProvider({ children }: { children: ReactNode }) {
-  const [selectedTicketId, setSelectedTicketId] = useState<Ticket | null>(null);
   const [formData, setFormData] = useState<EditableTicketData>(DEFAULT_TICKET_FORM);
   const [notification, setNotification] = useState<string | null>(null);
   const [isUpdatingTicket, setIsUpdatingTicket] = useState<boolean>(false);
@@ -95,10 +89,6 @@ export function TicketProvider({ children }: { children: ReactNode }) {
       setTicketPage(ticketsPagination.pageCount);
     }
   }, [ticketPage, ticketsPagination.pageCount]);
-
-  const { data: selectedTicket, isLoading: isLoadingDetail } = useTicketById(
-    selectedTicketId?.documentId ?? "",
-  );
 
   const handleField = useCallback(
     (field: keyof EditableTicketData, value: FieldValue) => {
@@ -138,7 +128,9 @@ export function TicketProvider({ children }: { children: ReactNode }) {
       return true;
     } catch (err) {
       console.error(err);
-      setNotification("Error al actualizar ticket");
+      setNotification(
+        err instanceof Error ? err.message : "Error al actualizar ticket",
+      );
       return false;
     } finally {
       setIsUpdatingTicket(false);
@@ -152,7 +144,6 @@ export function TicketProvider({ children }: { children: ReactNode }) {
         ticket_detail: ticket.ticket_detail || "",
         priority: ticket.priority || "MEDIUM",
         ticket_status: ticket.ticket_status || "PENDIENTE",
-        subject: ticket.subject || "",
         scheduled_date: ticket.scheduled_date || "",
         scheduled_time: toInputTime(ticket.scheduled_time),
         ticket_closure: ticket.ticket_closure,
@@ -167,19 +158,6 @@ export function TicketProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    if (selectedTicket) {
-      resetFormData(selectedTicket);
-    } else {
-      resetFormData();
-    }
-  }, [selectedTicket, resetFormData]);
-
-  const canEdit = useMemo(() => {
-    if (!selectedTicket) return false;
-    return selectedTicket.ticket_status !== "RESUELTO";
-  }, [selectedTicket]);
-
   return (
     <TicketContext.Provider
       value={{
@@ -189,17 +167,14 @@ export function TicketProvider({ children }: { children: ReactNode }) {
         setTicketPage,
         isLoadingTickets,
         isFetchingTickets,
-        selectedTicketId,
         isCreatingTicket,
         isUpdatingTicket,
-        setSelectedTicketId,
         formData,
         setFormData,
         resetFormData,
         handleField,
         handleCreateTicket,
         handleUpdateTicket,
-        canEdit,
         notification,
         setNotification,
         refetchTickets,
@@ -217,7 +192,3 @@ export function useTicketContext() {
   }
   return context;
 }
-
-
-
-/// AUN FALTA HACER LA VALIDACION CORRECTA, SOLO POR EL MOMENTO NO QUISE DEJAR ERRORES DE VISTA
